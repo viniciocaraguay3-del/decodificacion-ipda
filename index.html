@@ -133,7 +133,9 @@ textarea.in{min-height:70px;resize:vertical}
 .parr{display:flex;flex-direction:column;gap:4px}.parr .x{border:1px solid var(--line);border-radius:8px;width:40px;min-height:40px}.parr .x:disabled{opacity:.3;cursor:default}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:linear-gradient(110deg,#3b1489,#6d28d9);color:#fff;box-shadow:0 8px 28px rgba(76,29,149,.45);padding:10px 12px 10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 24px)}
 #toast button{background:var(--gold);color:#2a1052;border:0;border-radius:8px;padding:8px 12px;font-weight:600}
-@media(max-width:600px){nav .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav .wrap>*{flex:none}#q{width:160px;flex:none}.mapbtns .btn{min-height:36px;padding:6px 10px;font-size:14px}.mapwrap{height:calc(100vh - 170px)}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){nav .wrap{gap:6px;padding-block:6px}.tabs{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}.tabs>*{flex:none}
+ #q{flex:1 1 120px;margin-left:0}#bk,#acct{flex:none;padding:8px 10px;min-height:40px;font-size:14px}#acct{background:var(--pri);color:var(--onpri);border-color:var(--pri)}.mapbtns .btn{min-height:36px;padding:6px 10px;font-size:14px}.mapwrap{height:calc(100vh - 170px)}}
 @media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#q{max-width:none;margin-left:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -149,6 +151,7 @@ textarea.in{min-height:70px;resize:vertical}
 </header>
 <nav>
  <div class="wrap">
+  <div class="tabs">
   <button class="tab" data-tab="hipotesis">Hipótesis</button>
   <button class="tab" data-tab="conceptos">Conceptos</button>
   <button class="tab" data-tab="dudas">Dudas</button>
@@ -156,6 +159,7 @@ textarea.in{min-height:70px;resize:vertical}
   <button class="tab" data-tab="rompecabezas">Rompecabezas</button>
   <button class="tab" data-tab="plan">Mi plan</button>
   <button class="tab" data-tab="mapa">Mapa</button>
+  </div>
   <input id="q" type="search" placeholder="Buscar…" aria-label="Buscar">
   <button class="btn" id="bk">Respaldo</button>
   <button class="btn" id="acct" hidden>Guardar en la nube</button>
