@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decodificación IPDA</title>
+<meta name="claude:search" content="Cuaderno de investigación de trading donde cada idea del mercado se convierte en una hipótesis con su forma de medirla, sus casos y un porcentaje de acierto. Organiza conceptos conectados, hipótesis por estado (idea, probando, confirmada, descartada) y dudas abiertas. Cabecera verde oscuro con el recorrido de las hipótesis; tarjetas con barras de resultado. Parecido a un laboratorio de backtesting o un diario de hipótesis.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a0f6b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fdfbff,#0b0820);--ink:light-dark(#1b1238,#f4f0ff);--mut:light-dark(#655a86,#b4a9dc);
+--line:light-dark(#e4dcf7,#2b2358);--card:light-dark(#f5f0ff,#151033);
+--g:#4c1d95;--gold:#ffc94d;--lime:#ffe7a3;--ok:light-dark(#0e8f64,#4ee3b0);--bad:light-dark(#e0384f,#ff6b81);--mid:light-dark(#b86e00,#ffbf47);
+--acc:light-dark(#6d28d9,#ffc94d);--pri:light-dark(#6d28d9,#ffc94d);--onpri:light-dark(#ffffff,#1a0f3a);
+--glow:light-dark(rgba(109,40,217,.18),rgba(255,201,77,.22))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(1200px 500px at 85% -10%,var(--glow),transparent 70%) no-repeat;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.top{color:#fff;padding:28px 0 30px;position:relative;overflow:hidden;
+ background:radial-gradient(600px 300px at 88% 0%,rgba(255,201,77,.45),transparent 65%),radial-gradient(500px 260px at 5% 110%,rgba(56,189,248,.28),transparent 70%),linear-gradient(125deg,#1a0b4a 0%,#3b1489 35%,#6d28d9 65%,#c026d3 100%)}
+.top h1{font-size:clamp(32px,5vw,48px);background:linear-gradient(90deg,#fff 0%,#fff 55%,#ffe08a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 28px rgba(255,201,77,.25)}
+.top p{margin:6px 0 22px;color:var(--lime);max-width:60ch}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;border-radius:14px;overflow:hidden}
+.pipe button{background:rgba(255,255,255,.09);border:0;color:#fff;text-align:left;padding:14px 16px;min-height:88px;transition:background .2s}
+.pipe button:hover,.pipe button[aria-pressed=true]{background:rgba(255,201,77,.22)}
+.pipe b{display:block;font:700 clamp(30px,4.5vw,46px)/1 "Inter Tight",sans-serif}
+.pipe span{font-size:14px;color:var(--lime)}
+.next{margin-top:16px;background:linear-gradient(100deg,#ffd76a,#ffb547);color:#2a1052;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(255,181,71,.3)}
+.next p{margin:0;flex:1 1 280px;color:#2a1052}
+.next button{background:#2a1052;color:#fff;border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-block:8px}
+.tab{background:none;border:0;padding:10px 12px;min-height:44px;border-radius:10px;font-weight:600;color:var(--mut)}
+.tab[aria-current=page]{color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 var(--acc)}
+.tab:hover{color:var(--ink)}
+#q{flex:1 1 180px;max-width:320px;margin-left:auto;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+.pri{background:var(--pri);color:var(--onpri);border-color:var(--pri);box-shadow:0 4px 16px var(--glow)}
+.pri:hover{filter:brightness(1.08)}
+.danger{color:var(--bad);border-color:transparent;background:none}
+main{padding:22px 0 60px}
+.bar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;width:100%;display:flex;flex-direction:column;gap:10px}
+.card{transition:border-color .15s,box-shadow .15s,transform .15s}
+.card:hover{border-color:var(--acc);box-shadow:0 6px 22px var(--glow);transform:translateY(-1px)}
+.card h3{font-size:18px;font-weight:600}
+.mut{color:var(--mut);font-size:14px}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid currentColor;align-self:flex-start}
+.st-idea{color:var(--mut)}.st-probando{color:var(--mid)}.st-confirmada{color:var(--ok)}.st-descartada{color:var(--bad)}
+.res{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line)}
+.res i{display:block}.r-si{background:var(--ok)}.r-pa{background:var(--mid)}.r-no{background:var(--bad)}
+.edit{font-size:13px;font-weight:600;color:var(--acc);margin-top:auto}
+.dq{font-weight:600;background:none;border-color:transparent;padding-inline:0}.dq:hover,.dq:focus{border-color:var(--line);padding-inline:12px}
+.warn{color:var(--bad);font-size:14px}
+.sec{margin:26px 0 12px;font-size:22px}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.lk{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:14px}
+dialog{border:0;padding:0;border-radius:16px;width:min(760px,calc(100% - 20px));max-height:calc(100% - 20px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(14,6,40,.62);backdrop-filter:blur(3px)}
+.dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);z-index:1}
+.db{padding:18px;display:flex;flex-direction:column;gap:16px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+textarea.in{min-height:70px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.msg{font-size:14px;color:var(--bad);min-height:1.2em;margin:6px 0 0}
+.big{font:700 clamp(32px,6vw,44px)/1 "Inter Tight",sans-serif}
+.verdict{font-weight:600}
+.tf{display:grid;grid-template-columns:4.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px}
+.add{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--card);border-radius:12px;padding:12px}
+.add .full{grid-column:1/-1}
+.rbtn[aria-pressed=true].si{background:var(--ok);color:var(--bg)}.rbtn[aria-pressed=true].pa{background:var(--mid);color:var(--bg)}.rbtn[aria-pressed=true].no{background:var(--bad);color:#fff}
+.cases{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}
+.cap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cap .btn{margin:0;display:inline-flex;align-items:center;font-size:16px}
+.th{height:64px;border-radius:8px;display:block}
+.thb{padding:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;width:56px;height:40px;background:var(--card)}
+.thb img{width:100%;height:100%;object-fit:cover;display:block}
+.addimg{font-size:13px;border:1px dashed var(--line);border-radius:6px;width:56px;height:40px;min-height:0}
+#view{width:min(1200px,calc(100% - 20px))}
+#view img{width:100%;max-height:calc(100vh - 110px);object-fit:contain;display:block}
+.vw{position:relative;background:#000;min-height:200px}
+.vb{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.5);color:#fff;font-size:34px;line-height:1}
+.vp{left:8px}.vnx{right:8px}.vb[hidden]{display:none}
+.gal summary{cursor:pointer;font-weight:600;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);list-style:none;display:flex;gap:8px;align-items:center;min-height:48px}
+.gal summary::-webkit-details-marker{display:none}
+.gal summary::after{content:"▾";margin-left:auto;font-size:18px}.gal[open] summary::after{content:"▴"}
+.gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.gi{padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;aspect-ratio:4/3;background:var(--card)}
+.gi img{width:100%;height:100%;object-fit:cover;display:block}
+.gadd{border:1px dashed var(--mut);border-radius:8px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;cursor:pointer;text-align:center;padding:6px;margin:0}
+.case{display:grid;grid-template-columns:12px 5.5em 3.5em minmax(0,1fr) 56px 36px;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%}
+.x{background:none;border:0;min-height:36px;color:var(--mut);font-size:18px}
+.duda{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.duda .acts{display:flex;gap:6px;flex-wrap:wrap}
+.card[style*="--c"],.duda[style*="--c"]{border-left:7px solid var(--c)}
+.lk[style*="--c"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,var(--bg))}
+.cc::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:-1px}
+.cname{display:flex;align-items:center;gap:8px}.cname i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c)}
+.colrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.colrow input[type=color]{width:56px;height:44px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.pre{white-space:pre-line}
+.mapwrap{position:relative;height:max(440px,calc(100vh - 230px));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
+.mn{cursor:pointer}.mn text{fill:var(--ink);font:600 13px Inter,sans-serif;pointer-events:none}
+.mn-n text{font-size:14px;font-weight:700}.mn-p text{font-weight:700}.mn-d text{font-style:italic;font-weight:500}
+.mn.sel rect{stroke-width:4;filter:drop-shadow(0 0 8px rgba(255,201,77,.75))}
+.mn.off,.mn.dim{opacity:.13}.me.off{opacity:.05}
+.me{stroke:var(--mut);stroke-width:1.4;opacity:.45}.me-cc{stroke-width:2.4;opacity:.55}.me-seq{stroke:var(--acc);stroke-width:2.6;opacity:.8}.me.on{opacity:1;stroke-width:3}
+.mband{fill:var(--bg);opacity:.55}
+.mlay{fill:var(--mut);font:700 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.mapbtns{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.mapbtns .btn{background:var(--bg);min-width:44px}
+#mapPanel{position:absolute;left:10px;right:10px;bottom:10px;max-width:560px;max-height:55%;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.pasos{display:flex;flex-direction:column;gap:12px}
+.paso{flex-direction:row;align-items:flex-start;gap:12px}
+.pn{font:700 30px/1 "Inter Tight",sans-serif;color:var(--c);min-width:1.3em;padding-top:2px}
+.pbody{flex:1;background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px;color:inherit}
+.parr{display:flex;flex-direction:column;gap:4px}.parr .x{border:1px solid var(--line);border-radius:8px;width:40px;min-height:40px}.parr .x:disabled{opacity:.3;cursor:default}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:linear-gradient(110deg,#3b1489,#6d28d9);color:#fff;box-shadow:0 8px 28px rgba(76,29,149,.45);padding:10px 12px 10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 24px)}
+#toast button{background:var(--gold);color:#2a1052;border:0;border-radius:8px;padding:8px 12px;font-weight:600}
+@media(max-width:600px){nav .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav .wrap>*{flex:none}#q{width:160px;flex:none}.mapbtns .btn{min-height:36px;padding:6px 10px;font-size:14px}.mapwrap{height:calc(100vh - 170px)}}
+@media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#q{max-width:none;margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <h1>Decodificación IPDA</h1>
+  <p>Cada idea termina en una prueba con resultado. Lo que se confirma pasa a tu plan; lo que falla se descarta.</p>
+  <div class="pipe" id="pipe"></div>
+  <div class="next" id="next"></div>
+ </div>
+</header>
+<nav>
+ <div class="wrap">
+  <button class="tab" data-tab="hipotesis">Hipótesis</button>
+  <button class="tab" data-tab="conceptos">Conceptos</button>
+  <button class="tab" data-tab="dudas">Dudas</button>
+  <button class="tab" data-tab="naturaleza">Naturaleza</button>
+  <button class="tab" data-tab="rompecabezas">Rompecabezas</button>
+  <button class="tab" data-tab="plan">Mi plan</button>
+  <button class="tab" data-tab="mapa">Mapa</button>
+  <input id="q" type="search" placeholder="Buscar…" aria-label="Buscar">
+  <button class="btn" id="bk">Respaldo</button>
+  <button class="btn" id="acct" hidden>Guardar en la nube</button>
+ </div>
+</nav>
+<main class="wrap" id="main"></main>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<dialog id="view"><div class="dh"><div><strong id="vt">Imagen</strong><div class="mut" id="vn"></div></div><div class="seg"><button class="btn danger" id="vdel" hidden>Eliminar</button><button class="btn" id="vclose">Cerrar</button></div></div><div class="vw"><img id="vimg" alt="Imagen guardada"><button class="vb vp" id="vprev" aria-label="Imagen anterior">‹</button><button class="vb vnx" id="vnext" aria-label="Imagen siguiente">›</button></div></dialog>
+<input type="file" id="fimg" accept="image/*" hidden>
+<div id="toast"><span id="tmsg"></span><button id="tundo">Deshacer</button></div>
+
+<script>
+{
+const KEY='ipda.v1', MIN=30;
+const TFS=['M1','M2','M3','M5','M10','M15','M30','H1','H2','H4','D','S'];
+const EST=[['idea','Idea'],['probando','Probando'],['confirmada','Confirmada'],['descartada','Descartada']];
+const TIPOS=[['propio','Conceptos propios (Nexus Trading)'],['aprendido','Aprendidos y mejorados'],['base','Principios base (SMC)']];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const $=s=>document.querySelector(s);
+
+/* ---------- capturas (IndexedDB) ---------- */
+let idb=null;
+try{idb=new Promise((res,rej)=>{const r=indexedDB.open('ipda-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});idb.catch(()=>{})}catch(e){idb=Promise.reject(e);idb.catch(()=>{})}
+const iPut=(k,b)=>idb.then(d=>new Promise((res,rej)=>{const t=d.transaction('i','readwrite');t.objectStore('i').put(b,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}));
+const iGet=k=>idb.then(d=>new Promise(res=>{const q=d.transaction('i').objectStore('i').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null);
+const urls={};
+async function thumb(id){if(urls[id])return urls[id];let b=await iGet(id);
+ if(!b&&window.IP&&IP.cloud.imgGet){b=await IP.cloud.imgGet(id);if(b)iPut(id,b).catch(()=>{})}
+ return b?(urls[id]=URL.createObjectURL(b)):null}
+function loadThumbs(){document.querySelectorAll('img[data-img]').forEach(async im=>{const u=await thumb(im.dataset.img);if(u)im.src=u})}
+async function shrink(f){
+ const bmp=await createImageBitmap(f),k=Math.min(1,1600/bmp.width),c=document.createElement('canvas');
+ c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ return new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+}
+let pend=null,pendUrl='';
+async function setPend(f){if(!f||!f.type.startsWith('image/'))return;pend=await shrink(f);if(pendUrl)URL.revokeObjectURL(pendUrl);pendUrl=URL.createObjectURL(pend);const p=$('#pv');if(p)p.innerHTML='<img class="th" src="'+pendUrl+'" alt="Captura lista para guardar">'}
+async function attach(caseId,f){if(!f||!f.type.startsWith('image/'))return;const b=await shrink(f);try{await iPut(caseId,b)}catch(e){$('#emsg').textContent='No se pudo guardar la captura en este navegador.';return}const c=curH.casos.find(x=>x.id===caseId);if(c){c.img=true;delete c.ic;delete urls[caseId];save();refreshHyp();upImg(caseId,b)}}
+
+/* ---------- datos iniciales: tu libro de Notion ---------- */
+const C=(id,name,tipo,def,links)=>({id,name,tipo,def,links});
+const cs=(tf,res,nota)=>({id:uid(),fecha:'',act:'XAUUSD',tf,res,nota,src:'Notion'});
+function seed(){
+ const concepts=[
+  C('frac','Fractalidad','base','Principio rector. Cada vela es una estructura en temporalidad menor; cada estructura es una vela en temporalidad mayor. Un retroceso mayor empieza rompiendo la estructura menor que lo impulsaba.',['espejo','estr','temp']),
+  C('estr','Estructura básica','base','El mercado se mueve por impulsos y retrocesos. Rompe altos: alcista. Rompe bajos: bajista. Solo se opera a favor de esa dirección.',['frac','romp']),
+  C('romp','Rompimientos estructurales','base','Validan la narrativa: BOS si continúa, CHoCH si cambia. Definen qué zonas empiezan a tener sentido.',['estr','ob']),
+  C('ob','Order Block','base','La zona desde donde se originó el impulso. Se busca el OB con potencial de dar la próxima reacción.',['react','imb','romp']),
+  C('react','Puntos de reacción del OB','base','Un OB solo tiene dos zonas de reacción: el open y el 50%. Sirve para ubicar el SL: que cubra el 50% del OB de la temporalidad sincronizada mayor.',['ob','fibo']),
+  C('imb','Imbalances','base','Huecos que el precio tiende a llenar: velas no mitigadas. Filtran los OB más válidos y muchas veces coinciden con el 50% del OB.',['ob','fibo']),
+  C('fibo','50% del Fibonacci','base','El 50% del impulso es el punto de equilibrio entre compradores y vendedores. Arriba es zona cara (ventas), abajo zona barata (compras). Solo sirve si mides bien el impulso completo.',['estr','frac','sv']),
+  C('espejo','Ley de espejo temporal','propio','La vela representa la temporalidad mayor y la estructura la menor. La vela es el alma, la estructura el cuerpo: leer la vela revela la intención del precio.',['frac','temp','velas']),
+  C('temp','Temporalidades principales, sincronizadas y auxiliares','propio','Principales: M1, M15, H2, Diario. Sincronizadas: M1-M15, M15-H2, H2-Diario. Auxiliares: si no hay estructura clara, pasa a M3, M5 o M30, H1 o H4, o Semanal para encontrar un impulso limpio.',['espejo','bin']),
+  C('bin','Patrones de binomios','propio','El precio trabaja en múltiplos de 2. Cuenta las velas del impulso en la temporalidad menor y salta a la mayor equivalente: 4 velas de M15 llevan a H1; 8 velas, a H2.',['temp']),
+  C('velas','Lectura de velas japonesas','propio','Una vela puede romper estructura sin intención real. Leer su forma, el contexto (OB, 50%), el imbalance que deja y la consecuencia dice si la ruptura es válida.',['espejo','romp']),
+  C('sinc','Sincronía de cierre','propio','El oro gira más en el minuto :00 y :30, justo después de que abre la vela. Los cuartos (:15 y :45) no cuentan. Es un filtro, no un gatillo.',['temp','espejo']),
+  C('sv','Sincronización vectorial (SE + MU)','propio','El precio vuelve al 50% del impulso. Si en el 50% hay un OB en quiebre que encaja con un IMB, es probable que lo respete y replique un impulso de tamaño similar. Práctica: una orden en el unicornio y otra en el extremo.',['fibo','ob','imb','se','mu','tri']),
+  C('se','Sistema eficiente','aprendido','SE tipo 1 y tipo 2. Base de la sincronización vectorial.',['sv','mu']),
+  C('mu','Modelo unicornio','aprendido','Zona de entrada en el retroceso. El SL debe cubrir el 50% del OB de la temporalidad sincronizada mayor.',['sv','react','tri']),
+  C('tri','Tridente vectorial','aprendido','La única forma de que el precio pare en el extremo del retroceso es que haya un tridente vectorial en la misma temporalidad.',['mu','tn']),
+  C('tn','TN a favor del impulso','aprendido','El precio vuelve a retestear la secuencia y hace bajo + bajo (o alto + alto). Problemas: SL grande, TP corto, no saber cuál TN se respeta ni hasta dónde dejarlo correr. Los TN de M15 son estructuras de M1.',['sv','tri','temp'])
+ ];
+ const H=(title,concepts,estado,cond,exito,casos,notas,estudio)=>({id:uid(),title,concepts,estado,metodo:{cond,exito},casos:casos||[],notas:notas||'',estudio:estudio||null});
+ const h4=[['si','Rellenó el IMB + reacción'],['no','No llegó'],['si','Selló el IMB + reacción'],['si','Selló un IMB minúsculo + reacción al 50% del OB'],['pa','Selló el 50% del IMB + reacción'],['no','No selló el IMB'],['si','Selló el IMB + reacción leve'],['si','Selló el IMB + reacción'],['si','Selló un IMB minúsculo + reacción cerca del 50% del OB'],['si','Selló el IMB + reacción al 50% del OB'],['si','Selló el IMB + reacción más allá del 50% del OB'],['no','No sella el IMB ni llega al 50%'],['si','Sella el IMB + reacción'],['si','Sella el IMB + reacción'],['si','Sella el IMB + reacción'],['si','Sella el IMB + reacción en el 50% del OB'],['pa','No sella el IMB pero reacciona en el 50% del IMB']].map(([r,n],i)=>cs('H4',r,'Imagen '+(i+1)+': '+n));
+ const d1=[[2,'si'],[3,'si'],[4,'si'],[5,'pa'],[6,'pa'],[7,'si'],[8,'si'],[9,'si'],[10,'no'],[11,'si']].map(([i,r])=>cs('D',r,'Imagen '+i+': '+(r==='si'?'Rellena el IMB + reacción':r==='pa'?'Rellena el IMB (sin reacción anotada)':'No selló todo el IMB')));
+ const env=['si','no','si','si','no','no'].map((r,i)=>cs('M1',r,'Imagen '+(i+1)));
+ const tn=[['M5','no','SL 20 pips'],['M15','no','SL 50 pips'],['M5','no','SL 25 pips'],['M5','si','SL 13 pips'],['M5','si','SL 11 pips'],['M15','si','SL 30 pips'],['M10','no','SL 30 pips'],['M15','si','SL 15 pips'],['M30','si','SL 20 pips, TP 1'],['M15','si','SL 20 pips, TP 1'],['M15','no','SL 15 pips']].map(([t,r,n])=>cs(t,r,n));
+ const sv=[['M1','no','SL 100 pips'],['M3','no','SL 50 pips'],['M5','no','SL 15 pips'],['M1','si','SL 7 pips'],['M1','si','SL 7 pips'],['M3','si','SL 15 pips'],['M2','no','SL 15 pips'],['M3','no','SL 10 pips'],['M1','no','SL 7 pips']].map(([t,r,n])=>cs(t,r,n));
+ const semu=[['M30','50% del Fibo'],['M30','Unicornio'],['M15','Unicornio'],['M15','50% del Fibo'],['M5','Unicornio'],['M30','50% del Fibo'],['M15','Unicornio']].map(([t,n],i)=>cs(t,'si','Escenario '+(i+1)+': reaccionó en '+n+' (entrada en M1)'));
+ const efi=['si','no','si','no','no','si','no','no','no','si','si','no','si','si'].map((r,i)=>cs('',r,'Escenario '+(i+1)+': '+(r==='si'?'impulso mayor':'impulso menor')));
+ const hyps=[
+  H('En el oro, los giros se concentran en el minuto :00 y :30, después de que abre la vela',['sinc'],'confirmada','Todos los giros importantes de XAUUSD durante 3 años, marcados por la computadora.','El minuto del giro cae en :00 o :30 más de lo normal, y se mantiene en un periodo que no se usó para descubrirlo.',[],'Falta saber por qué pasa y en qué sesión vive: eso cambió entre los dos periodos.',{n:21812,txt:'x1.57 en :00 y :30 (z entre 8 y 13). En datos nuevos: :00 x1.80 y x1.44; :30 x1.59 y x1.55. Cuartos x1.04, minutos de control x1.00. Por cada giro antes del cierre hay dos justo después de que abre la vela.'}),
+  H('En un OB + IMB en el extremo (H4 y Diario), el precio sella el IMB y reacciona',['ob','imb','react'],'probando','OB de H4 o Diario en el extremo del movimiento, con un IMB.','Cumple: sella el IMB y reacciona. Parcial: reacciona sin sellarlo entero, o lo rellena sin reacción clara. No cumple: no llega o no sella.',[...h4,...d1],'Pasado de tus capturas de Notion. La imagen 1 de Diario no tenía nota y no se contó.'),
+  H('En SE + MU el precio reacciona en el 50% del Fibo o en el unicornio',['sv','se','mu','fibo'],'probando','Escenario de SE + MU en M5, M15 o M30, con entrada en M1.','Cumple: reacciona en el 50% del Fibo o en el unicornio. No cumple: los atraviesa.',semu,'Los 7 escenarios anotados cumplen, y ninguno falla. ¿Anotaste también los que no funcionaron? Si solo se guardan los buenos, el porcentaje engaña.'),
+  H('Un TN a favor del impulso llega a TP',['tn'],'probando','TN a favor del impulso en XAUUSD, de M5 a H2.','Cumple: llega a take profit. No cumple: toca el stop loss.',tn,'De tu base "Backtesting TN combinado con SV". 2 casos "en visto" no se contaron.'),
+  H('La entrada SV dentro del TN (en temporalidad menor) llega a TP',['sv','tn'],'probando','Entrada de sincronización vectorial en M1 a M5 dentro de un TN.','Cumple: llega a take profit. No cumple: stop loss o no reacciona.',sv,'Misma muestra que el TN: el TN ganó 6 de 11 y la entrada SV 3 de 9. 3 casos "en visto" y 1 "no trade" no se contaron.'),
+  H('Tras un impulso eficiente, el precio reacciona desde el impulso mayor',['se'],'probando','Impulso eficiente con un impulso mayor y uno menor dentro.','Cumple: reacciona desde el impulso mayor. No cumple: reacciona desde el menor.',efi,'De tu base "Eficiencia".'),
+  H('El precio respeta la zona de una vela envolvente de M1',['velas'],'probando','Vela envolvente en M1.','Cumple: el precio respeta la zona de la envolvente.',env,'De tu página "Vela envolvente m1".'),
+  H('Antes del movimiento real, el precio trabaja en el 50% de una vela de H1 y luego reacciona dejando IMB',['espejo','fibo','imb'],'idea','','',[],'De tu hipótesis en Ley de espejo temporal.'),
+  H('El precio no respeta los impulsos de M1 que ya fueron eficientes',['se','estr'],'idea','','',[],'De tu página Dudas.'),
+  H('Contar velas en múltiplos de 2 lleva a la temporalidad mayor correcta (4 velas de M15 llevan a H1)',['bin','temp'],'idea','','',[]),
+  H('Una ruptura de estructura solo es válida si la vela tiene ciertas características',['velas','romp'],'idea','','',[],'Falta definir cuáles características.')
+ ];
+ const D=(q,estado,resp,concepts)=>({id:uid(),q,estado,resp,concepts});
+ const dudas=[
+  D('¿Cómo identificar las zonas que el precio no va a respetar?','abierta','',['ob','se']),
+  D('¿Por qué el oro gira en :00 y :30: el algoritmo o bancos ajustando coberturas?','abierta','',['sinc']),
+  D('¿En qué sesión vive la sincronía de cierre?','abierta','',['sinc']),
+  D('¿Qué TN va a respetar y hasta dónde dejarlo correr?','abierta','',['tn']),
+  D('¿Por qué el precio respeta el 50% del Fibonacci?','resuelta','Es el punto de equilibrio del impulso: ahí quedaron órdenes pendientes. Solo sirve si mides bien el impulso completo.',['fibo']),
+  D('¿Qué me indican los imbalances?','resuelta','Una vela no mitigada: el precio tiende a volver a llenarla.',['imb']),
+  D('¿Hasta dónde poner el SL en el modelo unicornio?','resuelta','Que el SL cubra el 50% del OB de la temporalidad sincronizada mayor.',['mu','react'])
+ ];
+ return {v:1,t:0,concepts,hyps,dudas,pref:{act:'XAUUSD',tf:'M15'}};
+}
+
+/* ---------- rompecabezas: borrador inicial de tu lectura (editable) ---------- */
+function seedPasos(){
+ const P=(title,why,concepts)=>({id:uid(),title,why,concepts,notas:'',imgs:[]});
+ return [
+  P('Leer la estructura','Sin dirección no hay operación: solo se opera a favor de quien rompe. Fractal de 3 velas; el origen es el último fractal antes de la ruptura.',['frac','estr','romp']),
+  P('Darle título: en qué temporalidad vive','Sube por las temporalidades hasta que el impulso y el retroceso sean una sola pierna limpia. Esa temporalidad manda.',['temp','espejo','bin']),
+  P('Ubicar el 50% del impulso','Divide zona cara y zona barata. Compras abajo del 50%, ventas arriba.',['fibo']),
+  P('Buscar la zona de reacción','Más allá del 50%: el OB (vela antes del primer IMB) y el IMB son donde el precio tiene razón para reaccionar.',['ob','imb','react']),
+  P('Confirmar la entrada en temporalidad menor','No se entra a ciegas: se espera CHoCH en M1 o una vela de rechazo dentro de la zona.',['velas','sv','se','mu','tri']),
+  P('Filtrar por el momento','El oro gira más en :00 y :30. Sirve para descartar, no para entrar.',['sinc']),
+  P('Stop, objetivo y gestión','El SL cubre el 50% del OB de la temporalidad sincronizada mayor; el objetivo depende de si es rebote o continuación.',['react','tn'])
+ ];
+}
+
+/* ---------- naturaleza del mercado: principios ---------- */
+const NEST=[['observado','Observado por mí'],['comprobado','Comprobado con datos'],['matiz','Con matices']];
+function seedPrin(){
+ const N=(title,detail,estado,concepts)=>({id:uid(),title,detail,estado,concepts,imgs:[]});
+ return [
+  N('Después de un impulso siempre viene un retroceso','El precio no se mueve en línea recta. Muchas veces el retroceso llega a la zona de descuento (compras) o a la zona cara (ventas).\n\nMatiz medido (oro 2022-2026): llegar al 50% pasa seguido, pero desde ahí el precio continúa más o menos la mitad de las veces. La zona es dónde buscar, no una señal por sí sola.','matiz',['estr','fibo']),
+  N('Después de neutralizar un alto o un bajo, viene un movimiento contrario','Cuando el precio toma un alto o un bajo, en algún momento genera un retroceso o una reversión.\n\nPara poder medirlo falta decir cuánto (qué tamaño de movimiento contrario) y en cuánto tiempo.','observado',['estr','romp'])
+ ];
+}
+
+/* ---------- estado ---------- */
+let S, view='hipotesis', filt='todas', undoSnap=null, tmr;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.hyps)S=seed();
+S.pref=S.pref||{act:'XAUUSD',tf:'M15'};
+const fixP=()=>{if(!S.principios)S.principios=seedPrin().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p));S.hyps.forEach(h=>{if(h.estado==='confirmada'&&h.confN==null)h.confN=h.casos.length});if(!S.pasos)S.pasos=seedPasos().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p))};
+fixP();
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{ensureCols();S.t=Date.now();saveLocal();if(IP.cloud.push)IP.cloud.push()};
+const IP=window.IP={cloud:{},get:()=>S,saveLocal,
+ set(n){S=n;S.pref=S.pref||{act:'XAUUSD',tf:'M15'};S.dudas=S.dudas||[];fixP();saveLocal();
+  if($('#dlg').open){const k=$('#dlg').dataset.k;
+   if(k==='h'&&curH&&(curH=S.hyps.find(h=>h.id===curH.id)))refreshHyp();
+   else if(k==='p'&&curP&&(curP=S.pasos.find(p=>p.id===curP.id)))refreshOpen();
+   else if(k==='n'&&curN&&(curN=S.principios.find(p=>p.id===curN.id)))refreshOpen();
+   else if(k==='c'&&curC&&(curC=cById(curC.id))){$('#dlgBody').innerHTML=conBody(curC);loadThumbs()}
+   else if(k!=='b'&&k!=='a')$('#dlg').close()}
+  render()},
+ iGet:k=>iGet(k),iPut:(k,b)=>iPut(k,b),refresh:()=>{if($('#dlg').open&&$('#dlg').dataset.k==='h')refreshHyp();render()}};
+const upImg=(id,b)=>{if(IP.cloud.img)IP.cloud.img(id,b)};
+saveLocal();
+const cById=id=>S.concepts.find(c=>c.id===id);
+const cName=id=>cById(id)?.name||'';
+/* ---------- colores: uno distinto para cada cosa (ángulo áureo, sin límite) ---------- */
+function hx(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+function nextCol(){const i=S.ci=(S.ci||0)+1;return hx(Math.round(i*137.508)%360,[72,85,62][i%3],[48,40,56][Math.floor(i/3)%3])}
+function ensureCols(){let ch=false;[...S.concepts,...S.hyps,...S.dudas,...(S.pasos||[]),...(S.principios||[])].forEach(x=>{if(!x.col){x.col=nextCol();ch=true}});if(ch)saveLocal()}
+const cCol=id=>cById(id)?.col||'var(--line)';
+const tag=id=>'<span class="lk cc" style="--c:'+cCol(id)+'">'+esc(cName(id))+'</span>';
+const linked=id=>{const c=cById(id);const set=new Set(c?c.links:[]);S.concepts.forEach(o=>{if(o.links.includes(id))set.add(o.id)});set.delete(id);return [...set].filter(cById)};
+
+function stats(h){
+ const n=h.casos.length,si=h.casos.filter(c=>c.res==='si').length,pa=h.casos.filter(c=>c.res==='pa').length,no=n-si-pa;
+ return {n,si,pa,no,pct:n?Math.round(si/n*100):0};
+}
+function verdict(h,s){
+ if(h.estudio)return 'Confirmada con un estudio de '+h.estudio.n.toLocaleString('es')+' casos.';
+ if(!s.n)return h.metodo.cond&&h.metodo.exito?'Lista para probar: agrega el primer caso.':'Escribe cómo se mide para poder probarla.';
+ if(s.n<10)return 'Muy pocos casos para sacar conclusiones.';
+ let t=s.pct>=65?'Hay ventaja clara.':s.pct>=56?'Hay algo de ventaja.':s.pct>=45?'Como lanzar una moneda: así sola no da ventaja.':'Falla más de lo que acierta.';
+ if(s.n<MIN)t+=' Muestra pequeña: faltan '+(MIN-s.n)+' casos.';
+ return t;
+}
+function resBar(s){
+ if(!s.n)return '<div class="res"></div>';
+ return '<div class="res" role="img" aria-label="'+s.si+' cumplen, '+s.pa+' parciales, '+s.no+' no cumplen"><i class="r-si" style="width:'+(s.si/s.n*100)+'%"></i><i class="r-pa" style="width:'+(s.pa/s.n*100)+'%"></i><i class="r-no" style="width:'+(s.no/s.n*100)+'%"></i></div>';
+}
+const stTag=e=>'<span class="st st-'+e+'">'+esc(EST.find(x=>x[0]===e)[1])+'</span>';
+const match=(t)=>{const q=$('#q').value.trim().toLowerCase();return !q||t.toLowerCase().includes(q)};
+
+/* ---------- cabecera ---------- */
+function renderTop(){
+ $('#pipe').innerHTML=EST.map(([k,l])=>'<button data-f="'+k+'" aria-pressed="'+(view==='hipotesis'&&filt===k)+'"><b>'+S.hyps.filter(h=>h.estado===k).length+'</b><span>'+l+'</span></button>').join('');
+ const p=S.hyps.filter(h=>h.estado==='probando').map(h=>[h,stats(h)]).filter(x=>x[1].n<MIN).sort((a,b)=>b[1].n-a[1].n)[0];
+ const idea=S.hyps.find(h=>h.estado==='idea');
+ if(p)$('#next').innerHTML='<p><strong>Siguiente prueba:</strong> '+esc(p[0].title)+'. Tienes '+p[1].n+' casos; con '+(MIN-p[1].n)+' más ya puedes decidir si se confirma.</p><button data-open="'+p[0].id+'">Agregar casos</button>';
+ else if(idea)$('#next').innerHTML='<p><strong>Siguiente paso:</strong> define cómo medir «'+esc(idea.title)+'» para empezar a probarla.</p><button data-open="'+idea.id+'">Definir prueba</button>';
+ else $('#next').innerHTML='<p>Todo lo que estás probando ya tiene muestra suficiente. Anota una idea nueva.</p><button data-new="1">Nueva hipótesis</button>';
+}
+
+/* ---------- vistas ---------- */
+function renderHyps(){
+ const list=S.hyps.filter(h=>(filt==='todas'||h.estado===filt)&&match(h.title+' '+h.concepts.map(cName).join(' ')+' '+h.notas));
+ let o='<div class="bar-row">'+[['todas','Todas'],...EST].map(([k,l])=>'<button class="chip" data-f="'+k+'" aria-pressed="'+(filt===k)+'">'+l+'</button>').join('')+'<button class="btn pri" data-new="1" style="margin-left:auto">Nueva hipótesis</button></div>';
+ if(!list.length)o+='<div class="empty">No hay hipótesis aquí.</div>';
+ o+='<div class="grid">'+list.map(h=>{const s=stats(h);
+  const nums=h.estudio?h.estudio.n.toLocaleString('es')+' casos en estudio':s.n?s.si+' de '+s.n+' cumplen · '+s.pct+'%':'Sin casos';
+  const w=!h.estudio&&h.estado!=='idea'&&s.n<MIN?'<span class="warn">Muestra pequeña</span>':'';
+  return '<button class="card" style="--c:'+h.col+'" data-open="'+h.id+'">'+stTag(h.estado)+'<h3>'+esc(h.title)+'</h3>'+(h.estudio?'<div class="res"><i class="r-si" style="width:100%"></i></div>':resBar(s))+'<div class="mut">'+nums+'</div>'+imgCount(h)+w+'<div class="links">'+h.concepts.filter(cById).map(tag).join('')+'</div><span class="edit">Editar o eliminar</span></button>'}).join('')+'</div>';
+ return o;
+}
+function renderConcepts(){
+ let o='<div class="bar-row"><span class="mut">Toca un concepto para ver con qué se conecta y qué hipótesis lo prueban.</span><button class="btn pri" data-newc="1" style="margin-left:auto">Nuevo concepto</button></div>';
+ TIPOS.forEach(([k,l])=>{
+  const list=S.concepts.filter(c=>c.tipo===k&&match(c.name+' '+c.def));
+  if(!list.length)return;
+  o+='<h2 class="sec">'+l+'</h2><div class="grid">'+list.map(c=>{const nh=S.hyps.filter(h=>h.concepts.includes(c.id)).length;
+   return '<button class="card" style="--c:'+c.col+'" data-oc="'+c.id+'"><h3 class="cname"><i></i>'+esc(c.name)+'</h3><div class="mut">'+esc(c.def)+'</div>'+imgCount(c)+'<div class="links">'+linked(c.id).map(tag).join('')+'</div><div class="mut">'+(nh?nh+(nh>1?' hipótesis':' hipótesis'):'Ninguna hipótesis lo prueba todavía')+'</div><span class="edit">Editar o eliminar</span></button>'}).join('')+'</div>';
+ });
+ return o;
+}
+let dfilt='abierta';
+function renderDudas(){
+ const cnt=k=>S.dudas.filter(d=>d.estado===k).length;
+ let o='<div class="bar-row">'+[['abierta','Abiertas'],['resuelta','Resueltas']].map(([k,l])=>'<button class="chip" data-df="'+k+'" aria-pressed="'+(dfilt===k)+'">'+l+' ('+cnt(k)+')</button>').join('')+'</div>';
+ if(dfilt==='abierta')o+='<form class="bar-row" id="fd"><input class="in" id="nd" placeholder="Escribe una duda nueva…" style="flex:1 1 260px"><button class="btn pri">Agregar</button></form>';
+ [[dfilt,dfilt==='abierta'?'Dudas abiertas':'Dudas resueltas']].forEach(([k,l])=>{
+  const list=S.dudas.filter(d=>d.estado===k&&match(d.q+' '+d.resp));
+  o+='<h2 class="sec">'+l+'</h2>';
+  if(!list.length)o+='<div class="empty">'+(k==='abierta'?'No tienes dudas abiertas.':'Todavía no resuelves ninguna. Escribe la respuesta en una duda abierta y pasa sola aquí.')+'</div>';
+  o+=list.map(d=>'<div class="duda" style="--c:'+d.col+'"><input class="in dq" data-dq="'+d.id+'" value="'+esc(d.q)+'" aria-label="Duda">'+(d.concepts.length?'<div class="links">'+d.concepts.filter(cById).map(tag).join('')+'</div>':'')+
+   (k==='resuelta'?'<div>'+esc(d.resp)+'</div>':'<textarea class="in" data-resp="'+d.id+'" placeholder="Escribe la respuesta: al terminar pasa sola a Resueltas">'+esc(d.resp)+'</textarea>')+
+   '<div class="acts">'+(k==='abierta'?'<button class="btn" data-res="'+d.id+'">Guardar respuesta</button><button class="btn" data-toh="'+d.id+'">Convertir en hipótesis</button>':'<button class="btn" data-reopen="'+d.id+'">Reabrir</button>')+'<button class="btn danger" data-deld="'+d.id+'">Eliminar</button></div></div>').join('');
+ });
+ return o;
+}
+/* ---------- rompecabezas ---------- */
+const pHyps=p=>S.hyps.filter(h=>h.concepts.some(c=>p.concepts.includes(c)));
+const pDudas=p=>S.dudas.filter(d=>d.estado==='abierta'&&d.concepts.some(c=>p.concepts.includes(c)));
+function solid(p){const r=pHyps(p),n=k=>r.filter(h=>h.estado===k).length,cf=n('confirmada'),pr=n('probando');
+ return {cf,pr,id:n('idea'),ds:n('descartada'),cls:cf?'confirmada':pr?'probando':'idea',txt:cf?'Respaldado':pr?'En prueba':'Sin evidencia'}}
+function renderPuzzle(){
+ const L=S.pasos.filter(p=>match(p.title+' '+p.why+' '+p.notas+' '+p.concepts.map(cName).join(' ')));
+ let o='<div class="bar-row"><span class="mut" style="flex:1 1 300px">Tu lectura del mercado en orden: qué haces primero, por qué, con qué piezas y cuánta evidencia la respalda.</span><button class="btn pri" data-newp="1">Nuevo paso</button></div>';
+ if(!L.length)o+='<div class="empty">Todavía no hay pasos. Empieza por el primero que haces al abrir el gráfico.</div>';
+ const done=S.pasos.filter(p=>solid(p).cf).length;
+ if(S.pasos.length)o+='<p class="mut" style="margin:0 0 12px">'+done+' de '+S.pasos.length+' pasos respaldados por una hipótesis confirmada.</p>';
+ o+='<div class="pasos">'+L.map(p=>{const i=S.pasos.indexOf(p),s=solid(p),dd=pDudas(p).length,cnt=[s.cf&&s.cf+' confirmada'+(s.cf>1?'s':''),s.pr&&s.pr+' probando',s.id&&s.id+' en idea',s.ds&&s.ds+' descartada'+(s.ds>1?'s':'')].filter(Boolean).join(' · ');
+  return '<div class="card paso" style="--c:'+p.col+'"><span class="pn">'+(i+1)+'</span><button class="pbody" data-op="'+p.id+'"><h3>'+esc(p.title)+'</h3>'+(p.why?'<div class="mut">'+esc(p.why)+'</div>':'')+
+  '<div class="links">'+p.concepts.filter(cById).map(tag).join('')+'</div>'+
+  '<div class="seg" style="align-items:center"><span class="st st-'+s.cls+'">'+s.txt+'</span><span class="mut">'+(cnt||'Ninguna hipótesis prueba estas piezas')+'</span></div>'+
+  (dd?'<div class="mut">'+dd+(dd>1?' dudas abiertas':' duda abierta')+'</div>':'')+imgCount(p)+'</button>'+
+  '<div class="parr"><button class="x" data-up="'+p.id+'" aria-label="Subir paso"'+(i?'':' disabled')+'>↑</button><button class="x" data-dn="'+p.id+'" aria-label="Bajar paso"'+(i<S.pasos.length-1?'':' disabled')+'>↓</button></div></div>'}).join('')+'</div>';
+ const used=new Set(S.pasos.flatMap(p=>p.concepts)),loose=S.concepts.filter(c=>!used.has(c.id));
+ if(loose.length)o+='<h2 class="sec">Piezas sin colocar ('+loose.length+')</h2><p class="mut" style="margin-top:0">Conceptos que todavía no usa ningún paso. ¿Dónde encajan?</p><div class="seg">'+loose.map(c=>'<button class="chip cc" style="--c:'+c.col+'" data-oc="'+c.id+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ return o;
+}
+/* ---------- mi plan: hipótesis confirmadas = reglas ---------- */
+function renderPlan(){
+ const R=S.hyps.filter(h=>h.estado==='confirmada'&&match(h.title+' '+(h.uso||'')+' '+h.metodo.cond));
+ let o='<p class="mut" style="margin:0 0 14px;max-width:75ch">Una hipótesis confirmada con datos se vuelve una <strong>regla</strong> de tu operativa. Las reglas se siguen vigilando: si en vivo rinden mucho menos que en la prueba, vuelven a revisión.</p>';
+ if(!R.length)o+='<div class="empty">Todavía no tienes reglas. Cuando una hipótesis llegue a '+MIN+' casos y la marques Confirmada, aparece aquí.</div>';
+ o+='<div class="pasos">'+R.map(h=>{const s=stats({casos:h.casos.slice(0,h.confN??h.casos.length)}),live=h.casos.slice(h.confN||0),lv=stats({casos:live});
+  const base=h.estudio?'Prueba: estudio de '+h.estudio.n.toLocaleString('es')+' casos':'Prueba: '+s.si+' de '+s.n+' cumplen · '+s.pct+'%';
+  const bpct=h.estudio?null:s.pct;
+  let vig=lv.n?'En vivo desde que se confirmó: '+lv.si+' de '+lv.n+' · '+lv.pct+'%':'En vivo: sin casos nuevos todavía. Sigue anotando para vigilarla.';
+  let warn=bpct!=null&&lv.n>=10&&lv.pct<bpct-15?'<span class="warn">En vivo rinde mucho menos que en la prueba: revísala.</span>':'';
+  const ps=S.pasos.filter(p=>p.concepts.some(c=>h.concepts.includes(c)));
+  return '<button class="card" style="--c:'+h.col+'" data-open="'+h.id+'"><span class="st st-confirmada">Regla'+(h.confAt?' desde '+esc(h.confAt):'')+'</span><h3>'+esc(h.title)+'</h3>'+
+   '<div>'+(h.uso?esc(h.uso):'<span class="mut">Escribe cómo la aplicas en tu operativa.</span>')+'</div>'+
+   (h.metodo.cond?'<div class="mut"><strong>Cuándo aplica:</strong> '+esc(h.metodo.cond)+'</div>':'')+
+   '<div class="mut">'+base+'</div><div class="mut">'+vig+'</div>'+warn+
+   (ps.length?'<div class="links">'+ps.map(p=>'<span class="lk cc" style="--c:'+p.col+'">Paso '+(S.pasos.indexOf(p)+1)+': '+esc(p.title)+'</span>').join('')+'</div>':'')+'</button>'}).join('')+'</div>';
+ const D=S.hyps.filter(h=>h.estado==='descartada');
+ if(D.length)o+='<h2 class="sec">Lo que ya sabes que no funciona ('+D.length+')</h2><div class="pasos">'+D.map(h=>'<button class="card" style="--c:'+h.col+'" data-open="'+h.id+'"><h3 style="font-size:16px">'+esc(h.title)+'</h3>'+(h.notas?'<div class="mut">'+esc(h.notas)+'</div>':'')+'</button>').join('')+'</div>';
+ return o;
+}
+function renderNat(){
+ const L=S.principios.filter(p=>match(p.title+' '+p.detail+' '+p.concepts.map(cName).join(' ')));
+ let o='<div class="bar-row"><span class="mut" style="flex:1 1 300px;max-width:75ch">Cómo se comporta el mercado siempre, en cualquier temporalidad. Lo básico que se olvida operando y la base de tu forma de explicar el mercado.</span><button class="btn pri" data-newn="1">Nuevo principio</button></div>';
+ if(!L.length)o+='<div class="empty">Todavía no hay principios.</div>';
+ o+='<div class="pasos">'+L.map(p=>{const i=S.principios.indexOf(p),e=NEST.find(x=>x[0]===p.estado)||NEST[0],cls=p.estado==='comprobado'?'confirmada':p.estado==='matiz'?'probando':'idea';
+  return '<button class="card" style="--c:'+p.col+'" data-on="'+p.id+'"><span class="st st-'+cls+'">'+e[1]+'</span><h3><span class="mut" style="font-size:16px">Principio '+(i+1)+' · </span>'+esc(p.title)+'</h3>'+(p.detail?'<div class="mut pre">'+esc(p.detail)+'</div>':'')+
+  (p.concepts.length?'<div class="links">'+p.concepts.filter(cById).map(tag).join('')+'</div>':'')+imgCount(p)+'</button>'}).join('')+'</div>';
+ return o;
+}
+let curN=null;
+function natBody(p){
+ return '<div class="dh"><div><strong>Principio '+(S.principios.indexOf(p)+1)+'</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-deln="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
+ '<div><label for="nt">El mercado siempre…</label><input class="in" id="nt" data-nf="title" value="'+esc(p.title)+'"></div>'+
+ '<div><label for="nd2">Qué has visto y matices</label><textarea class="in" id="nd2" data-nf="detail" style="min-height:120px">'+esc(p.detail)+'</textarea></div>'+
+ '<div><label>Qué tan seguro estás</label><div class="seg">'+NEST.map(([k,l])=>'<button class="chip" data-nest="'+k+'" aria-pressed="'+(p.estado===k)+'">'+l+'</button>').join('')+'</div></div>'+
+ '<div><label>Conceptos relacionados</label><div class="seg">'+S.concepts.map(c=>'<button class="chip cc" style="--c:'+c.col+'" data-ncon="'+c.id+'" aria-pressed="'+p.concepts.includes(c.id)+'">'+esc(c.name)+'</button>').join('')+'</div></div>'+
+ galHtml(p)+'<div><button class="btn" data-newhn="1">Convertir en hipótesis para medirlo</button></div>'+colRow('nf',p.col)+'</div>';
+}
+function openNat(id){const n=S.principios.find(p=>p.id===id);if(!n)return;if(n!==curN)galOpen=false;curN=n;$('#dlgBody').innerHTML=natBody(n);$('#dlg').dataset.k='n';if(!$('#dlg').open)$('#dlg').showModal();loadThumbs()}
+let curP=null;
+function pasoBody(p){
+ const hs=pHyps(p),dd=pDudas(p);
+ return '<div class="dh"><div><strong>Paso '+(S.pasos.indexOf(p)+1)+'</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-delp="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
+ '<div><label for="pt">Qué haces</label><input class="in" id="pt" data-pf="title" value="'+esc(p.title)+'"></div>'+
+ '<div><label for="pw">Por qué va aquí</label><textarea class="in" id="pw" data-pf="why" placeholder="La razón de que este paso vaya antes del siguiente">'+esc(p.why)+'</textarea></div>'+
+ '<div><label>Piezas que usa</label><div class="seg">'+S.concepts.map(c=>'<button class="chip cc" style="--c:'+c.col+'" data-pcon="'+c.id+'" aria-pressed="'+p.concepts.includes(c.id)+'">'+esc(c.name)+'</button>').join('')+'</div></div>'+
+ galHtml(p)+
+ '<div><label>Evidencia: hipótesis sobre estas piezas</label>'+(hs.length?hs.map(h=>'<button class="card" style="margin-bottom:8px;--c:'+h.col+'" data-open="'+h.id+'">'+stTag(h.estado)+'<span>'+esc(h.title)+'</span></button>').join(''):'<p class="mut">Ninguna todavía: este paso no tiene pruebas.</p>')+'<button class="btn" data-newhp="1">Nueva hipótesis para este paso</button></div>'+
+ (dd.length?'<div><label>Dudas abiertas</label>'+dd.map(d=>'<p style="margin:0 0 6px">'+esc(d.q)+'</p>').join('')+'</div>':'')+
+ '<div><label for="pnt">Notas</label><textarea class="in" id="pnt" data-pf="notas">'+esc(p.notas)+'</textarea></div>'+
+ colRow('pf',p.col)+'</div>';
+}
+function openPaso(id){const n=S.pasos.find(p=>p.id===id);if(!n)return;if(n!==curP)galOpen=false;curP=n;$('#dlgBody').innerHTML=pasoBody(n);$('#dlg').dataset.k='p';if(!$('#dlg').open)$('#dlg').showModal();loadThumbs()}
+
+/* ---------- mapa conceptual ---------- */
+const MK={n:['Naturaleza','Principio'],p:['Rompecabezas','Paso'],c:['Conceptos','Concepto'],h:['Hipótesis','Hipótesis'],d:['Dudas','Duda']};
+const MLY={n:0,p:190,c:400,h:640,d:820};
+let mapShow={n:1,p:1,c:1,h:1,d:1},mapT=null,mapFocus=null,mapPos={},mapNodes=[],mapEdges=[],mapById={};
+try{mapPos=JSON.parse(localStorage.getItem('ipda.map'))||{}}catch(e){}
+const saveMapPos=()=>{try{localStorage.setItem('ipda.map',JSON.stringify(mapPos))}catch(e){}};
+const cut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
+function mapBuild(){
+ const N=[],E=[],has=id=>N.some(x=>x.id===id);
+ const add=(k,o,label,text)=>{const id=k+':'+o.id;label=cut(label,k==='c'?40:k==='p'||k==='n'?36:30);N.push({id,k,o,label,text,col:o.col||'#888',w:Math.min(270,label.length*7.1+30)})};
+ if(mapShow.n)S.principios.forEach(o=>add('n',o,o.title,o.detail));
+ if(mapShow.p)S.pasos.forEach((o,i)=>add('p',o,(i+1)+'. '+o.title,o.why));
+ if(mapShow.c)S.concepts.forEach(o=>add('c',o,o.name,o.def));
+ if(mapShow.h)S.hyps.forEach(o=>add('h',o,o.title,o.notas));
+ if(mapShow.d)S.dudas.forEach(o=>add('d',o,o.q,o.resp));
+ const link=(a,b,t)=>{if(has(a)&&has(b)&&!E.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a)))E.push({a,b,t})};
+ S.concepts.forEach(c=>c.links.forEach(l=>link('c:'+c.id,'c:'+l,'cc')));
+ [['n',S.principios],['p',S.pasos],['h',S.hyps],['d',S.dudas]].forEach(([k,L])=>L.forEach(o=>(o.concepts||[]).forEach(c=>link(k+':'+o.id,'c:'+c,'x'))));
+ S.pasos.forEach((p,i)=>{if(i)link('p:'+S.pasos[i-1].id,'p:'+p.id,'seq')});
+ mapNodes=N;mapEdges=E;mapById={};N.forEach(n=>mapById[n.id]=n);
+}
+/* acomodo por niveles: cada tipo en su franja; dentro, se ordena bajo lo que conecta */
+const MAXW=1150,GAP=16,ROWH=58;
+let mapLayers=[];
+function mapLayout(){
+ const N=mapNodes,nb={};N.forEach(n=>nb[n.id]=[]);
+ mapEdges.forEach(e=>{nb[e.a].push(e.b);nb[e.b].push(e.a)});
+ const order=['n','p','c','h','d'].filter(k=>N.some(n=>n.k===k));
+ const rowsOf={};
+ // reparto inicial en filas
+ order.forEach(k=>{const L=N.filter(n=>n.k===k),tot=L.reduce((s,n)=>s+n.w+GAP,0),r=Math.max(1,Math.ceil(tot/MAXW));rowsOf[k]=r;
+  L.forEach((n,i)=>{n.row=k==='p'?Math.floor(i/Math.ceil(L.length/r)):i%r;n.x=i*60})});
+ const pack=(L)=>{L.sort((a,b)=>a.x-b.x);for(let i=1;i<L.length;i++){const min=L[i-1].x+(L[i-1].w+L[i].w)/2+GAP;if(L[i].x<min)L[i].x=min}
+  const shift=L.reduce((s,n)=>s+(n.want-n.x),0)/L.length;L.forEach(n=>n.x+=shift)};
+ const rowsList=()=>{const out=[];order.forEach(k=>{for(let r=0;r<rowsOf[k];r++)out.push(N.filter(n=>n.k===k&&n.row===r))});return out};
+ // pasos: en orden, de izquierda a derecha
+ rowsList().forEach(L=>{let x=0;L.forEach(n=>{n.x=x+n.w/2;x+=n.w+GAP})});
+ for(let it=0;it<14;it++){
+  order.forEach(k=>{if(k==='p')return;const L=N.filter(n=>n.k===k);
+   L.forEach(n=>{const xs=nb[n.id].map(id=>mapById[id].x);n.want=xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:n.x});
+   L.sort((a,b)=>a.want-b.want);const r=rowsOf[k];L.forEach((n,i)=>n.row=i%r);
+   for(let rr=0;rr<r;rr++){const R=L.filter(n=>n.row===rr);R.forEach(n=>n.x=n.want);pack(R)}});
+  N.filter(n=>n.k==='p').forEach(n=>n.want=n.x);
+ }
+ // centrar cada franja respecto al conjunto
+ const all=N.map(n=>n.x),cx=(Math.min(...all)+Math.max(...all))/2;
+ rowsList().forEach(L=>{if(!L.length)return;const m=(Math.min(...L.map(n=>n.x-n.w/2))+Math.max(...L.map(n=>n.x+n.w/2)))/2;if(L[0].k==='p')L.forEach(n=>n.x+=cx-m)});
+ // alturas
+ let y=0;mapLayers=[];
+ order.forEach(k=>{mapLayers.push([k,y]);for(let r=0;r<rowsOf[k];r++){N.filter(n=>n.k===k&&n.row===r).forEach(n=>n.y=y+46+r*ROWH)}y+=46+rowsOf[k]*ROWH+60});
+ // lo que acomodaste a mano se respeta
+ N.forEach(n=>{const p=mapPos[n.id];if(p){n.x=p[0];n.y=p[1]}});
+}
+function stCol(h){return h.estado==='confirmada'?'var(--ok)':h.estado==='probando'?'var(--mid)':h.estado==='descartada'?'var(--bad)':'var(--mut)'}
+function renderMap(){
+ mapBuild();mapLayout();
+ const q=$('#q').value.trim().toLowerCase();
+ let o='<div class="bar-row"><span class="mut" style="flex:1 1 260px">Toca una idea para ver con qué se conecta. Arrastra para moverte o para acomodar las ideas.</span>'+
+  Object.entries(MK).map(([k,[l]])=>'<button class="chip" data-mshow="'+k+'" aria-pressed="'+!!mapShow[k]+'">'+l+'</button>').join('')+'</div>';
+ o+='<div class="mapwrap"><svg id="map" role="img" aria-label="Mapa conceptual de tu investigación"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--acc)"/></marker></defs><g id="vp">';
+ const lx=Math.min(0,...mapNodes.map(n=>n.x-n.w/2))-20;
+ const rx2=Math.max(...mapNodes.map(n=>n.x+n.w/2))+20;
+ o+=mapLayers.map(([k,y],i)=>'<rect class="mband" x="'+lx+'" y="'+(y-8)+'" width="'+(rx2-lx)+'" height="'+((mapLayers[i+1]?mapLayers[i+1][1]:Math.max(...mapNodes.map(n=>n.y))+60)-y-24)+'" rx="12"/><text class="mlay" x="'+(lx+12)+'" y="'+(y+10)+'">'+MK[k][0]+'</text>').join('');
+ o+=mapEdges.map((e,i)=>{const a=mapById[e.a],b=mapById[e.b];return '<line class="me me-'+e.t+'" data-me="'+i+'" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"'+(e.t==='x'?' style="stroke:'+(a.k==='c'?b.col:a.col)+'"':'')+(e.t==='seq'?' marker-end="url(#arr)"':'')+'/>'}).join('');
+ o+=mapNodes.map(n=>{const dim=q&&!(n.label+' '+n.text).toLowerCase().includes(q),h=22,rx=n.k==='d'?h:n.k==='n'?4:10,
+  stroke=n.k==='h'?stCol(n.o):n.col,dash=n.k==='h'&&n.o.estado==='descartada'?' stroke-dasharray="5 4"':'',sw=n.k==='n'?3.5:n.k==='p'?3:2.2;
+  return '<g class="mn mn-'+n.k+(dim?' dim':'')+'" data-mn="'+n.id+'" transform="translate('+n.x+','+n.y+')"><rect x="'+(-n.w/2)+'" y="'+(-h)+'" width="'+n.w+'" height="'+(h*2)+'" rx="'+rx+'" style="fill:color-mix(in srgb,'+n.col+' '+(n.k==='p'||n.k==='n'?30:16)+'%,var(--bg));stroke:'+stroke+'" stroke-width="'+sw+'"'+dash+'/>'+
+  (n.k==='h'?'<circle cx="'+(-n.w/2+13)+'" cy="0" r="5" style="fill:'+n.col+'"/>':'')+
+  '<text x="'+(n.k==='h'?8:0)+'" y="5" text-anchor="middle">'+esc(n.label)+'</text></g>'}).join('');
+ o+='</g></svg><div class="mapbtns"><button class="btn" data-mzoom="1.25" aria-label="Acercar">+</button><button class="btn" data-mzoom="0.8" aria-label="Alejar">−</button><button class="btn" data-mfit="1">Centrar</button><button class="btn" data-mreset="1">Reacomodar</button></div><div id="mapPanel" hidden></div></div>';
+ return o;
+}
+function mapApply(){const v=$('#vp');if(v&&mapT)v.setAttribute('transform','translate('+mapT.x+','+mapT.y+') scale('+mapT.k+')')}
+function mapFit(){const s=$('#map');if(!s||!mapNodes.length)return;const r=s.getBoundingClientRect();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ mapNodes.forEach(n=>{x0=Math.min(x0,n.x-n.w/2);x1=Math.max(x1,n.x+n.w/2);y0=Math.min(y0,n.y-60);y1=Math.max(y1,n.y+30)});
+ x0-=30;y0-=10;const k=Math.max(.5,Math.min(1.2,r.width/(x1-x0+30),r.height/(y1-y0+30)));
+ mapT={k,x:(x1-x0)*k<r.width?r.width/2-(x0+x1)/2*k:10-x0*k,y:(y1-y0)*k<r.height?r.height/2-(y0+y1)/2*k:10-y0*k};mapApply()}
+function mapEdgesUpdate(id){mapEdges.forEach((e,i)=>{if(e.a!==id&&e.b!==id)return;const l=document.querySelector('[data-me="'+i+'"]'),a=mapById[e.a],b=mapById[e.b];if(l){l.setAttribute('x1',a.x);l.setAttribute('y1',a.y);l.setAttribute('x2',b.x);l.setAttribute('y2',b.y)}})}
+function mapNeighbors(id){const s=new Set([id]);mapEdges.forEach(e=>{if(e.a===id)s.add(e.b);if(e.b===id)s.add(e.a)});return s}
+function mapSetFocus(id){
+ mapFocus=id&&mapById[id]?id:null;const nb=mapFocus?mapNeighbors(mapFocus):null;
+ document.querySelectorAll('.mn').forEach(g=>g.classList.toggle('off',!!nb&&!nb.has(g.dataset.mn)));
+ document.querySelectorAll('.me').forEach(l=>{const e=mapEdges[+l.dataset.me];l.classList.toggle('off',!!nb&&!(e.a===mapFocus||e.b===mapFocus));l.classList.toggle('on',!!nb&&(e.a===mapFocus||e.b===mapFocus))});
+ document.querySelectorAll('.mn').forEach(g=>g.classList.toggle('sel',g.dataset.mn===mapFocus));
+ const P=$('#mapPanel');if(!P)return;if(!mapFocus){P.hidden=true;return}
+ const n=mapById[mapFocus],o=n.o,extra=n.k==='h'?stTag(o.estado):n.k==='d'?'<span class="st st-'+(o.estado==='resuelta'?'confirmada':'idea')+'">'+(o.estado==='resuelta'?'Resuelta':'Abierta')+'</span>':'';
+ const full=n.k==='c'?o.name:n.k==='d'?o.q:o.title;
+ const conns=[...nb].filter(x=>x!==mapFocus).map(x=>mapById[x]);
+ P.innerHTML='<div class="seg" style="align-items:center"><span class="mut">'+MK[n.k][1]+'</span>'+extra+'<button class="btn" data-mclose="1" style="margin-left:auto">Cerrar</button></div><h3 style="font-size:18px;margin:6px 0 4px;border-left:5px solid '+n.col+';padding-left:8px">'+esc(full)+'</h3>'+
+  (n.text?'<div class="mut pre" style="max-height:110px;overflow:auto">'+esc(n.text)+'</div>':'')+
+  (conns.length?'<label style="margin:10px 0 6px">Se conecta con ('+conns.length+')</label><div class="seg">'+conns.map(c=>'<button class="chip cc" style="--c:'+c.col+'" data-mfocus="'+c.id+'">'+esc(cut(c.label,34))+'</button>').join('')+'</div>':'<p class="mut">Todavía no se conecta con nada. Ábrelo y elige sus conceptos.</p>')+
+  '<div style="margin-top:10px"><button class="btn pri" data-mopen="'+mapFocus+'">'+(n.k==='d'?'Ir a Dudas':'Abrir')+'</button></div>';
+ P.hidden=false;
+}
+function initMap(){
+ const s=$('#map');if(!s)return;
+ if(!mapT)mapFit();else mapApply();
+ if(mapFocus)mapSetFocus(mapFocus);
+ const pts=new Map();let drag=null,pinch=null;
+ const toW=(cx,cy)=>{const r=s.getBoundingClientRect();return [(cx-r.left-mapT.x)/mapT.k,(cy-r.top-mapT.y)/mapT.k]};
+ s.addEventListener('pointerdown',ev=>{s.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:mapT.k,x:mapT.x,y:mapT.y,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2};drag=null;return}
+  const g=ev.target.closest('.mn');drag={id:g?g.dataset.mn:null,sx:ev.clientX,sy:ev.clientY,tx:mapT.x,ty:mapT.y,moved:false,n:g?mapById[g.dataset.mn]:null,nx:g?mapById[g.dataset.mn].x:0,ny:g?mapById[g.dataset.mn].y:0}});
+ s.addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId))return;pts.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(pinch&&pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=s.getBoundingClientRect(),k=Math.max(.2,Math.min(3,pinch.k*d/pinch.d)),mx=pinch.mx-r.left,my=pinch.my-r.top;mapT={k,x:mx-(mx-pinch.x)*k/pinch.k,y:my-(my-pinch.y)*k/pinch.k};mapApply();return}
+  if(!drag)return;const dx=ev.clientX-drag.sx,dy=ev.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(!drag.moved)return;
+  if(drag.n){drag.n.x=drag.nx+dx/mapT.k;drag.n.y=drag.ny+dy/mapT.k;document.querySelector('[data-mn="'+drag.id+'"]').setAttribute('transform','translate('+drag.n.x+','+drag.n.y+')');mapEdgesUpdate(drag.id)}
+  else{mapT.x=drag.tx+dx;mapT.y=drag.ty+dy;mapApply()}});
+ const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)pinch=null;if(!drag)return;const d=drag;drag=null;
+  if(d.n&&d.moved){mapPos[d.id]=[Math.round(d.n.x),Math.round(d.n.y)];saveMapPos()}
+  else if(!d.moved)mapSetFocus(d.id)};
+ s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+ s.addEventListener('dblclick',ev=>{const g=ev.target.closest('.mn');if(g)mapOpen(g.dataset.mn)});
+ s.addEventListener('wheel',ev=>{ev.preventDefault();const r=s.getBoundingClientRect(),f=ev.deltaY<0?1.12:1/1.12;mapZoom(f,ev.clientX-r.left,ev.clientY-r.top)},{passive:false});
+}
+function mapZoom(f,mx,my){const s=$('#map');if(!s)return;if(mx==null){const r=s.getBoundingClientRect();mx=r.width/2;my=r.height/2}const k=Math.max(.2,Math.min(3,mapT.k*f));mapT={k,x:mx-(mx-mapT.x)*k/mapT.k,y:my-(my-mapT.y)*k/mapT.k};mapApply()}
+function mapOpen(id){const n=mapById[id];if(!n)return;const oid=n.o.id;
+ if(n.k==='c')openCon(oid);else if(n.k==='h')openHyp(oid);else if(n.k==='p')openPaso(oid);else if(n.k==='n')openNat(oid);else{view='dudas';dfilt=n.o.estado;location.hash='dudas';render()}}
+
+function render(){
+ document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===view)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+ ensureCols();renderTop();
+ if(view==='mapa'){$('#main').innerHTML=renderMap();initMap();return}
+ $('#main').innerHTML=view==='naturaleza'?renderNat():view==='plan'?renderPlan():view==='rompecabezas'?renderPuzzle():view==='conceptos'?renderConcepts():view==='dudas'?renderDudas():renderHyps();
+}
+
+/* ---------- detalle de hipótesis ---------- */
+let curH=null,curRes='si';
+function hypBody(h){
+ const s=stats(h);
+ const byTf={};h.casos.forEach(c=>{const k=c.tf||'—';(byTf[k]=byTf[k]||{n:0,si:0}).n++;if(c.res==='si')byTf[k].si++});
+ const tfRows=Object.entries(byTf).sort((a,b)=>TFS.indexOf(a[0])-TFS.indexOf(b[0])).map(([k,v])=>'<div class="tf"><span>'+esc(k)+'</span><div class="res"><i class="r-si" style="width:'+(v.si/v.n*100)+'%"></i></div><span class="mut">'+v.si+'/'+v.n+' · '+Math.round(v.si/v.n*100)+'%</span></div>').join('');
+ const col={si:'var(--ok)',pa:'var(--mid)',no:'var(--bad)'};
+ return '<div class="dh"><div><strong>Editar hipótesis</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-delh="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
+ '<div><label for="ht">Qué crees que pasa</label><textarea class="in" id="ht" data-hf="title">'+esc(h.title)+'</textarea></div>'+
+ galHtml(h)+
+ '<div><label>Estado</label><div class="seg">'+EST.map(([k,l])=>'<button class="chip" data-est="'+k+'" aria-pressed="'+(h.estado===k)+'">'+l+'</button>').join('')+'</div><p class="msg" id="emsg"></p></div>'+
+ (h.estado==='confirmada'?'<div><label for="hu">Cómo la aplico en mi operativa</label><textarea class="in" id="hu" data-hf="uso" placeholder="Ej.: solo tomo entradas que caen en :00 o :30 después de la apertura">'+esc(h.uso||'')+'</textarea><p class="mut" style="margin:6px 0 0">Ya es una regla: aparece en Mi plan. Sigue anotando casos para vigilar que se mantenga.</p></div>':'')+
+ '<div><label for="hc">Cuándo cuenta un caso</label><textarea class="in" id="hc" data-hf="cond" placeholder="Ej.: OB de H4 en el extremo, con un IMB">'+esc(h.metodo.cond)+'</textarea></div>'+
+ '<div><label for="he">Qué es acertar</label><textarea class="in" id="he" data-hf="exito" placeholder="Ej.: el precio sella el IMB y reacciona">'+esc(h.metodo.exito)+'</textarea></div>'+
+ '<div><label>Resultado</label>'+(h.estudio?'<div class="big">'+h.estudio.n.toLocaleString('es')+'</div><div class="mut">casos en el estudio</div><p>'+esc(h.estudio.txt)+'</p>':
+  '<div style="display:flex;gap:18px;align-items:baseline;flex-wrap:wrap"><span class="big">'+(s.n?s.pct+'%':'—')+'</span><span class="mut">'+s.si+' cumplen · '+s.pa+' parciales · '+s.no+' no cumplen · '+s.n+' casos</span></div>'+resBar(s))+
+  '<p class="verdict">'+esc(verdict(h,s))+'</p>'+(tfRows&&Object.keys(byTf).length>1?'<label>Por temporalidad</label>'+tfRows:'')+'</div>'+
+ (h.estudio?'':'<div><label>Agregar caso</label><div class="add">'+
+  '<div><label for="cf">Fecha</label><input class="in" type="date" id="cf" value="'+today()+'"></div>'+
+  '<div><label for="ca">Activo</label><input class="in" id="ca" value="'+esc(S.pref.act)+'"></div>'+
+  '<div><label for="ct">Temporalidad</label><select class="in" id="ct">'+TFS.map(t=>'<option'+(t===S.pref.tf?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'+
+  '<div class="full seg">'+[['si','Cumple'],['pa','Parcial'],['no','No cumple']].map(([k,l])=>'<button class="chip rbtn '+k+'" data-r="'+k+'" aria-pressed="'+(curRes===k)+'">'+l+'</button>').join('')+'</div>'+
+  '<div class="full"><label for="cimg">Captura</label><div class="cap"><label class="btn" for="cimg">Elegir imagen</label><input type="file" id="cimg" accept="image/*" hidden><span class="mut">o pégala con Ctrl+V</span><span id="pv">'+(pendUrl?'<img class="th" src="'+pendUrl+'" alt="Captura lista para guardar">':'')+'</span></div></div>'+
+  '<div class="full"><label for="cn">Nota</label><input class="in" id="cn" placeholder="Qué viste, dónde reaccionó…"></div>'+
+  '<div class="full"><button class="btn pri" data-addc="1">Guardar caso</button></div></div></div>'+
+  (h.casos.length?'<div><label>Casos ('+h.casos.length+')</label><div class="cases">'+h.casos.slice().reverse().map(c=>'<div class="case"><span class="dot" style="background:'+col[c.res]+'"></span><span class="mut">'+esc(c.fecha||c.src||'')+'</span><span>'+esc(c.tf)+'</span><span>'+esc(c.nota)+'</span>'+(c.img?'<button class="thb" data-view="'+c.id+'" aria-label="Ver captura"><img data-img="'+c.id+'" alt=""></button>':'<button class="addimg" data-addimg="'+c.id+'" aria-label="Agregar captura a este caso">+ img</button>')+'<button class="x" data-delc="'+c.id+'" aria-label="Borrar caso">×</button></div>').join('')+'</div></div>':''))+
+ '<div><label>Conceptos que prueba</label><div class="seg">'+S.concepts.map(c=>'<button class="chip cc" style="--c:'+c.col+'" data-hcon="'+c.id+'" aria-pressed="'+h.concepts.includes(c.id)+'">'+esc(c.name)+'</button>').join('')+'</div></div>'+
+ '<div><label for="hn">Notas</label><textarea class="in" id="hn" data-hf="notas">'+esc(h.notas)+'</textarea></div>'+
+ colRow('hf',h.col)+
+ '</div>';
+}
+function openHyp(id){const n=S.hyps.find(h=>h.id===id);if(!n)return;if(n!==curH){pend=null;pendUrl='';galOpen=false}curH=n;$('#dlgBody').innerHTML=hypBody(curH);$('#dlg').dataset.k='h';if(!$('#dlg').open)$('#dlg').showModal();loadThumbs()}
+function refreshHyp(){const sc=$('#dlg').scrollTop;$('#dlgBody').innerHTML=hypBody(curH);$('#dlg').scrollTop=sc;loadThumbs()}
+
+/* ---------- galería de imágenes (hipótesis y conceptos) ---------- */
+let galOpen=false;
+const imgCount=o=>{const n=(o.imgs||[]).length;return n?'<div class="mut">'+n+(n>1?' imágenes':' imagen')+'</div>':''};
+function galHtml(o){const L=o.imgs||[];
+ return '<details class="gal" id="gal"'+(galOpen?' open':'')+'><summary>Imágenes ('+L.length+')</summary><div class="gg">'+
+ L.map((x,i)=>'<button class="gi" data-gi="'+i+'" aria-label="Ver imagen '+(i+1)+'"><img data-img="'+x.id+'" alt=""></button>').join('')+
+ '<label class="gadd" for="gfile">+ Agregar imágenes</label></div><input type="file" id="gfile" accept="image/*" multiple hidden><p class="mut" style="margin:8px 0 0">Elige varias a la vez o pégalas con Ctrl+V. Toca una para verla en grande y pasar de una en una.</p></details>'}
+const curOwner=()=>{const k=$('#dlg').dataset.k;return k==='h'?curH:k==='c'?curC:k==='p'?curP:k==='n'?curN:null};
+function refreshOpen(){if(!$('#dlg').open)return;const k=$('#dlg').dataset.k;if(k==='h')refreshHyp();
+ else if(k==='p'&&curP){const sc=$('#dlg').scrollTop;$('#dlgBody').innerHTML=pasoBody(curP);$('#dlg').scrollTop=sc;loadThumbs()}
+ else if(k==='n'&&curN){const sc=$('#dlg').scrollTop;$('#dlgBody').innerHTML=natBody(curN);$('#dlg').scrollTop=sc;loadThumbs()}else if(k==='c'&&curC){const sc=$('#dlg').scrollTop;$('#dlgBody').innerHTML=conBody(curC);$('#dlg').scrollTop=sc;loadThumbs()}}
+async function addGal(files){const o=curOwner();if(!o)return;let n=0;
+ for(const f of files){if(!f||!f.type.startsWith('image/'))continue;const b=await shrink(f),id=uid();
+  try{await iPut(id,b)}catch(e){alert('Este navegador no permite guardar imágenes.');break}
+  (o.imgs=o.imgs||[]).push({id});n++;upImg(id,b)}
+ if(n){galOpen=true;save();render();refreshOpen()}}
+/* visor: una por una */
+let VL=[],VI=0,VT=null,VO=null;
+function showV(){const id=VL[VI];$('#vimg').removeAttribute('src');thumb(id).then(u=>{if(VL[VI]===id&&u)$('#vimg').src=u});
+ $('#vt').textContent=VT?VT(id):'Imagen';$('#vn').textContent=VL.length>1?(VI+1)+' de '+VL.length:'';$('#vprev').hidden=$('#vnext').hidden=VL.length<2;$('#vdel').hidden=!VO}
+function openV(list,i,title,owner){VL=list;VI=i;VT=title;VO=owner||null;showV();if(!$('#view').open)$('#view').showModal()}
+const stepV=d=>{if(VL.length<2)return;VI=(VI+d+VL.length)%VL.length;showV()};
+
+const colRow=(k,c)=>'<div><label for="col'+k+'">Color</label><div class="colrow"><input type="color" id="col'+k+'" data-'+k+'="col" value="'+esc(c)+'"><button class="btn" data-newcol="'+k+'">Otro color</button><span class="mut">Cada cosa nueva recibe un color distinto, sin repetir.</span></div></div>';
+
+/* ---------- detalle de concepto ---------- */
+let curC=null;
+function conBody(c){
+ const hs=S.hyps.filter(h=>h.concepts.includes(c.id));
+ return '<div class="dh"><div><strong>Editar concepto</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-delcon="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
+ '<div><label for="cname">Nombre</label><input class="in" id="cname" data-cf="name" value="'+esc(c.name)+'"></div>'+
+ '<div><label for="ctipo">Tipo</label><select class="in" id="ctipo" data-cf="tipo">'+TIPOS.map(([k,l])=>'<option value="'+k+'"'+(c.tipo===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+ '<div><label for="cdef">Qué es</label><textarea class="in" id="cdef" data-cf="def" style="min-height:110px">'+esc(c.def)+'</textarea></div>'+
+ galHtml(c)+
+ colRow('cf',c.col)+
+ '<div><label>Se conecta con</label><div class="seg">'+S.concepts.filter(o=>o.id!==c.id).map(o=>'<button class="chip cc" style="--c:'+o.col+'" data-link="'+o.id+'" aria-pressed="'+linked(c.id).includes(o.id)+'">'+esc(o.name)+'</button>').join('')+'</div></div>'+
+ '<div><label>Hipótesis que lo prueban</label>'+(hs.length?hs.map(h=>'<button class="card" style="margin-bottom:8px;--c:'+h.col+'" data-open="'+h.id+'">'+stTag(h.estado)+'<span>'+esc(h.title)+'</span></button>').join(''):'<p class="mut">Ninguna todavía.</p>')+'<button class="btn" data-newfor="'+c.id+'">Nueva hipótesis sobre este concepto</button></div>'+
+ '</div>';
+}
+function openCon(id){const n=cById(id);if(!n)return;if(n!==curC)galOpen=false;curC=n;$('#dlgBody').innerHTML=conBody(curC);$('#dlg').dataset.k='c';if(!$('#dlg').open)$('#dlg').showModal();loadThumbs()}
+
+/* ---------- respaldo ---------- */
+function bkBody(){
+ return '<div class="dh"><strong>Respaldo</strong><button class="btn" data-close="1">Cerrar</button></div><div class="db">'+
+ '<p class="mut" style="margin:0">Tus datos se guardan en este navegador. Copia este respaldo y guárdalo para no perderlo, o para pasarlo a otro dispositivo. Las capturas no van dentro de este texto: se quedan guardadas en este navegador.</p>'+
+ '<textarea class="in" id="bkt" style="min-height:160px" readonly>'+esc(JSON.stringify(S))+'</textarea>'+
+ '<div class="seg"><button class="btn pri" data-copy="1">Copiar respaldo</button><button class="btn" data-dl="1">Descargar archivo</button></div><p class="msg" id="bkm" style="color:var(--ok)"></p>'+
+ '<label for="bki">Restaurar un respaldo</label><textarea class="in" id="bki" placeholder="Pega aquí un respaldo…"></textarea><input type="file" id="bkf" accept=".json,application/json" class="in">'+
+ '<div><button class="btn" data-imp="1">Restaurar</button></div></div>';
+}
+
+/* ---------- utilidades ---------- */
+function snap(msg){undoSnap=JSON.stringify(S);$('#tmsg').textContent=msg;$('#toast').style.display='flex';clearTimeout(tmr);tmr=setTimeout(()=>{$('#toast').style.display='none'},7000)}
+$('#tundo').onclick=()=>{if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();if($('#view').open)$('#view').close();if($('#dlg').open)$('#dlg').close();render()}$('#toast').style.display='none'};
+function newHyp(concepts,title){const h={id:uid(),title:title||'Nueva hipótesis',concepts:concepts||[],estado:'idea',metodo:{cond:'',exito:''},casos:[],notas:'',estudio:null};S.hyps.unshift(h);save();render();openHyp(h.id);setTimeout(()=>{const t=$('#ht');if(t&&!title){t.select()}},30)}
+function setEst(e){
+ const h=curH,s=stats(h);let m='';
+ if(e==='probando'&&!(h.metodo.cond.trim()&&h.metodo.exito.trim()))m='Primero escribe cuándo cuenta un caso y qué es acertar.';
+ if(e==='confirmada'&&!h.estudio&&s.n<MIN)m='Para confirmarla necesitas al menos '+MIN+' casos. Tienes '+s.n+'.';
+ if(m){$('#emsg').textContent=m;return}
+ if(e==='confirmada'&&h.estado!=='confirmada'){h.confAt=today();h.confN=h.casos.length}
+ if(e!=='confirmada'){delete h.confAt;delete h.confN}
+ h.estado=e;save();refreshHyp();render();
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){view=d.tab;location.hash=view;render();return}
+ if(d.f){view='hipotesis';filt=filt===d.f&&b.closest('#pipe')?'todas':d.f;location.hash='hipotesis';render();return}
+ if(d.open){openHyp(d.open);return}
+ if(d.oc){openCon(d.oc);return}
+ if(d.new){newHyp();return}
+ if(d.newfor){newHyp([d.newfor]);return}
+ if(d.newc){const c={id:uid(),name:'Nuevo concepto',tipo:'propio',def:'',links:[]};S.concepts.push(c);save();render();openCon(c.id);return}
+ if(d.close){$('#dlg').close();return}
+ if(d.mshow){mapShow[d.mshow]=mapShow[d.mshow]?0:1;if(!Object.values(mapShow).some(Boolean))mapShow[d.mshow]=1;render();return}
+ if(d.mzoom){mapZoom(+d.mzoom);return}
+ if(d.mfit){mapFit();return}
+ if(d.mreset){mapPos={};saveMapPos();mapT=null;render();return}
+ if(d.mfocus){mapSetFocus(d.mfocus);return}
+ if(d.mclose){mapSetFocus(null);return}
+ if(d.mopen){mapOpen(d.mopen);return}
+ if(d.on){openNat(d.on);return}
+ if(d.newn){const p={id:uid(),title:'Nuevo principio',detail:'',estado:'observado',concepts:[],imgs:[]};S.principios.push(p);save();render();openNat(p.id);setTimeout(()=>{const t=$('#nt');if(t)t.select()},30);return}
+ if(d.nest){curN.estado=d.nest;save();render();refreshOpen();return}
+ if(d.ncon){const i=curN.concepts.indexOf(d.ncon);i<0?curN.concepts.push(d.ncon):curN.concepts.splice(i,1);save();render();refreshOpen();return}
+ if(d.deln){snap('Principio eliminado');S.principios=S.principios.filter(p=>p!==curN);save();$('#dlg').close();render();return}
+ if(d.newhn){newHyp(curN.concepts.slice(),curN.title);return}
+ if(d.op){openPaso(d.op);return}
+ if(d.newp){const p={id:uid(),title:'Nuevo paso',why:'',concepts:[],notas:'',imgs:[]};S.pasos.push(p);save();render();openPaso(p.id);setTimeout(()=>{const t=$('#pt');if(t)t.select()},30);return}
+ if(d.up||d.dn){const i=S.pasos.findIndex(p=>p.id===(d.up||d.dn)),j=d.up?i-1:i+1;if(i<0||j<0||j>=S.pasos.length)return;[S.pasos[i],S.pasos[j]]=[S.pasos[j],S.pasos[i]];save();render();return}
+ if(d.pcon){const i=curP.concepts.indexOf(d.pcon);i<0?curP.concepts.push(d.pcon):curP.concepts.splice(i,1);save();render();refreshOpen();return}
+ if(d.delp){snap('Paso eliminado');S.pasos=S.pasos.filter(p=>p!==curP);save();$('#dlg').close();render();return}
+ if(d.newhp){newHyp(curP.concepts.slice());return}
+ if(d.newcol){const o=d.newcol==='hf'?curH:d.newcol==='pf'?curP:d.newcol==='nf'?curN:curC;o.col=nextCol();save();render();refreshOpen();return}
+ if(d.est){setEst(d.est);return}
+ if(d.r){curRes=d.r;b.parentNode.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ if(d.addc){const act=$('#ca').value.trim()||'XAUUSD',tf=$('#ct').value,c={id:uid(),fecha:$('#cf').value,act,tf,res:curRes,nota:$('#cn').value.trim(),src:''};S.pref={act,tf};
+  const fin=()=>{curH.casos.push(c);pend=null;pendUrl='';save();refreshHyp();render()};
+  if(pend){b.disabled=true;const blob=pend;iPut(c.id,blob).then(()=>{c.img=true;fin();upImg(c.id,blob)},()=>{fin();$('#emsg').textContent='El caso se guardó, pero la captura no: este navegador no permite guardar imágenes.'})}else fin();return}
+ if(d.addimg){attachTo=d.addimg;$('#fimg').value='';$('#fimg').click();return}
+ if(d.view){const h=curH,L=h.casos.filter(c=>c.img).reverse().map(c=>c.id);openV(L,Math.max(0,L.indexOf(d.view)),id=>{const c=h.casos.find(x=>x.id===id);return c?[c.fecha||c.src,c.tf,c.nota].filter(Boolean).join(' · '):'Captura'});return}
+ if(d.gi){const o=curOwner();if(!o)return;openV(o.imgs.map(x=>x.id),+d.gi,()=>(o.name||o.title||'').slice(0,80),o);return}
+ if(d.delc){snap('Caso borrado');curH.casos=curH.casos.filter(c=>c.id!==d.delc);save();refreshHyp();render();return}
+ if(d.hcon){const i=curH.concepts.indexOf(d.hcon);i<0?curH.concepts.push(d.hcon):curH.concepts.splice(i,1);b.setAttribute('aria-pressed',i<0);save();render();return}
+ if(d.delh){snap('Hipótesis eliminada');S.hyps=S.hyps.filter(h=>h!==curH);save();$('#dlg').close();render();return}
+ if(d.link){const o=cById(d.link),on=linked(curC.id).includes(o.id);if(on){curC.links=curC.links.filter(x=>x!==o.id);o.links=o.links.filter(x=>x!==curC.id)}else curC.links.push(o.id);b.setAttribute('aria-pressed',!on);save();render();return}
+ if(d.delcon){snap('Concepto eliminado');const id=curC.id;S.concepts=S.concepts.filter(c=>c.id!==id);S.concepts.forEach(c=>c.links=c.links.filter(x=>x!==id));S.hyps.forEach(h=>h.concepts=h.concepts.filter(x=>x!==id));S.dudas.forEach(x=>x.concepts=x.concepts.filter(y=>y!==id));S.pasos.forEach(x=>x.concepts=x.concepts.filter(y=>y!==id));S.principios.forEach(x=>x.concepts=x.concepts.filter(y=>y!==id));save();$('#dlg').close();render();return}
+ if(d.res){const x=S.dudas.find(y=>y.id===d.res);if(!x.resp.trim()){const t=document.querySelector('[data-resp="'+x.id+'"]');t.focus();t.placeholder='Escribe la respuesta antes de marcarla resuelta';return}x.estado='resuelta';save();render();return}
+ if(d.df){dfilt=d.df;render();return}
+ if(d.reopen){S.dudas.find(y=>y.id===d.reopen).estado='abierta';save();render();return}
+ if(d.toh){const x=S.dudas.find(y=>y.id===d.toh);newHyp(x.concepts.slice(),x.q.replace(/^¿|\?$/g,''));return}
+ if(d.deld){snap('Duda eliminada');S.dudas=S.dudas.filter(y=>y.id!==d.deld);save();render();return}
+ if(d.copy){const t=$('#bkt').value;navigator.clipboard.writeText(t).then(()=>$('#bkm').textContent='Respaldo copiado.',()=>{$('#bkt').select();$('#bkm').textContent='Selecciona el texto y cópialo a mano.'});return}
+ if(d.dl){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='respaldo-ipda-'+today()+'.json';a.click();$('#bkm').textContent='Si no se descargó, usa Copiar respaldo.'}catch(e){$('#bkm').textContent='Aquí no se puede descargar: usa Copiar respaldo.'}return}
+ if(d.imp){const txt=$('#bki').value.trim();const go=t=>{try{const n=JSON.parse(t);if(!n.hyps||!n.concepts)throw 0;snap('Respaldo restaurado');S=n;S.dudas=S.dudas||[];fixP();save();$('#dlg').close();render()}catch(e){$('#bkm').style.color='var(--bad)';$('#bkm').textContent='Ese texto no es un respaldo válido.'}};
+  const f=$('#bkf').files[0];if(f){f.text().then(go)}else if(txt)go(txt);return}
+});
+$('#bk').onclick=()=>{$('#dlgBody').innerHTML=bkBody();$('#dlg').dataset.k='b';$('#dlg').showModal()};
+document.addEventListener('input',ev=>{
+ const t=ev.target;
+ if(t.dataset.hf){const k=t.dataset.hf;if(k==='cond'||k==='exito')curH.metodo[k]=t.value;else curH[k]=t.value;save();render();return}
+ if(t.dataset.cf){curC[t.dataset.cf]=t.value;save();render();return}
+ if(t.dataset.pf){curP[t.dataset.pf]=t.value;save();render();return}
+ if(t.dataset.nf){curN[t.dataset.nf]=t.value;save();render();return}
+ if(t.dataset.dq){S.dudas.find(y=>y.id===t.dataset.dq).q=t.value;save();return}
+ if(t.dataset.resp){S.dudas.find(y=>y.id===t.dataset.resp).resp=t.value;save();return}
+ if(t.id==='q'){render();return}
+});
+let attachTo=null;
+document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.resp){const x=S.dudas.find(y=>y.id===t.dataset.resp);if(x&&x.estado==='abierta'&&x.resp.trim()){snap('Duda pasada a Resueltas');x.estado='resuelta';save();render()}return}
+ if(t.dataset.cf==='tipo'){curC.tipo=t.value;save();render()}
+ if(t.id==='cimg')setPend(t.files[0]);
+ if(t.id==='gfile')addGal([...t.files]);
+ if(t.id==='fimg'&&attachTo){attach(attachTo,t.files[0]);attachTo=null}
+});
+document.addEventListener('paste',ev=>{
+ if(!$('#dlg').open||$('#view').open)return;const k=$('#dlg').dataset.k;if(!'hcpn'.includes(k||'x'))return;
+ const its=[...(ev.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/'));if(!its.length)return;
+ ev.preventDefault();
+ if(k!=='h'||galOpen)addGal(its.map(i=>i.getAsFile()));else if($('#cimg'))setPend(its[0].getAsFile());
+});
+document.addEventListener('toggle',ev=>{if(ev.target.id==='gal')galOpen=ev.target.open},true);
+$('#vprev').onclick=()=>stepV(-1);$('#vnext').onclick=()=>stepV(1);
+$('#view').addEventListener('keydown',ev=>{if(ev.key==='ArrowLeft')stepV(-1);if(ev.key==='ArrowRight')stepV(1)});
+let sx=null;$('#view').addEventListener('touchstart',ev=>{sx=ev.touches[0].clientX},{passive:true});
+$('#view').addEventListener('touchend',ev=>{if(sx===null)return;const dx=ev.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)stepV(dx<0?1:-1)});
+$('#vdel').onclick=()=>{const o=VO;if(!o)return;snap('Imagen eliminada');o.imgs=o.imgs.filter(x=>x.id!==VL[VI]);save();render();refreshOpen();VL=o.imgs.map(x=>x.id);if(!VL.length){$('#view').close();return}VI=Math.min(VI,VL.length-1);showV()};
+$('#vclose').onclick=()=>$('#view').close();
+$('#view').addEventListener('click',ev=>{if(ev.target===$('#view'))$('#view').close()});
+document.addEventListener('submit',ev=>{if(ev.target.id!=='fd')return;ev.preventDefault();const v=$('#nd').value.trim();if(!v)return;S.dudas.unshift({id:uid(),q:v,estado:'abierta',resp:'',concepts:[]});save();render();$('#nd').focus()});
+$('#dlg').addEventListener('click',ev=>{if(ev.target===$('#dlg'))$('#dlg').close()});
+const fromHash=()=>{const h=location.hash.slice(1);if(['hipotesis','conceptos','dudas','rompecabezas','plan','naturaleza','mapa'].includes(h))view=h;render()};
+window.addEventListener('hashchange',fromHash);
+fromHash();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+<script type="module">
+/* ===== Nube (Firebase): misma cuenta que Focus Trade ===== */
+const CFG={
+  apiKey:"AIzaSyCoJQp0_Z_Galhovk2O2jw8jjmwfLnBHNI",
+  authDomain:"focus-trade-ee402.firebaseapp.com",
+  projectId:"focus-trade-ee402",
+  storageBucket:"focus-trade-ee402.firebasestorage.app",
+  messagingSenderId:"628876304468",
+  appId:"1:628876304468:web:209c985cdabf3b9b47cdc1"
+};
+const IP=window.IP,$=s=>document.querySelector(s);
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(IP&&!window.claude&&/^https?:$/.test(location.protocol))start().catch(e=>console.warn('Nube no disponible',e));
+
+async function start(){
+  const B='https://www.gstatic.com/firebasejs/10.14.1/';
+  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=initializeApp(CFG);
+  const auth=A.getAuth(app);auth.languageCode='es';
+  let db;
+  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}
+  catch(e){db=F.getFirestore(app)}
+  let uid=null,user=null,un=null,pushT=null,stat='sync',known='',lastErr=0,errTxt='';
+  const ref=()=>F.doc(db,'users',uid,'ipda','main');
+  const iref=id=>F.doc(db,'users',uid,'ipdaImgs',id);
+  const fail=e=>{console.warn(e);errTxt=e&&e.code==='permission-denied'?'La nube rechazó el guardado: hay que permitir esta app en las reglas de Firebase.':'No se pudo guardar en la nube. Se reintentará.';setStat('err')};
+
+  /* datos */
+  const doPush=()=>{if(!uid)return;const s=IP.get(),j=JSON.stringify(s);if(j===known)return;known=j;setStat('sync');
+    F.setDoc(ref(),{j,t:s.t||0}).then(()=>setStat('ok')).catch(fail)};
+  IP.cloud.push=()=>{if(!uid)return;clearTimeout(pushT);pushT=setTimeout(doPush,600)};
+
+  /* capturas: un documento por imagen, achicada a menos de 900 KB */
+  const toURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+  const fit=src=>src.length<=900000?Promise.resolve(src):new Promise(res=>{const i=new Image();i.onload=()=>{let w=i.width,h=i.height,s=Math.min(1,1000/Math.max(w,h)),q=.7,out;const c=document.createElement('canvas');do{c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);s*=.8;q=Math.max(.45,q-.05)}while(out.length>900000&&s>.1);res(out)};i.onerror=()=>res(src);i.src=src});
+  /* todas las imágenes: capturas de casos + galerías de hipótesis y conceptos */
+  const allImgs=()=>{const s=IP.get(),o=[];for(const h of s.hyps){for(const c of h.casos)if(c.img)o.push(c);o.push(...(h.imgs||[]))}for(const c of [...s.concepts,...(s.pasos||[]),...(s.principios||[])])o.push(...(c.imgs||[]));return o};
+  const findCase=id=>allImgs().find(x=>x.id===id)||null;
+  IP.cloud.img=(id,b)=>{if(!uid||!b)return;toURL(b).then(fit).then(d=>F.setDoc(iref(id),{d})).then(()=>{const c=findCase(id);if(c&&!c.ic){c.ic=true;IP.saveLocal();IP.cloud.push()}}).catch(fail)};
+  IP.cloud.imgGet=id=>uid?F.getDoc(iref(id)).then(s=>s.exists()?fetch(s.data().d).then(r=>r.blob()):null).catch(()=>null):Promise.resolve(null);
+
+  /* al entrar: el lado con cambios más recientes gana, y luego se escucha */
+  async function attach(u){
+    uid=u.uid;user=u;setStat('sync');
+    const snap=await F.getDoc(ref());if(uid!==u.uid)return;
+    const loc=IP.get();
+    if(snap.exists()&&(snap.data().t||0)>(loc.t||0)){known=snap.data().j;IP.set(JSON.parse(known))}
+    else doPush();
+    setStat('ok');
+    for(const c of allImgs())if(!c.ic){const b=await IP.iGet(c.id);if(b)IP.cloud.img(c.id,b)}
+    un=F.onSnapshot(ref(),{includeMetadataChanges:true},s=>{
+      if(s.metadata.fromCache&&!navigator.onLine)setStat('off');
+      if(s.metadata.hasPendingWrites||!s.exists())return;
+      const d=s.data();if(d.j===known)return;
+      if((d.t||0)>(IP.get().t||0)){known=d.j;IP.set(JSON.parse(d.j))}
+    },fail);
+  }
+  function detach(){if(un)un();un=null;uid=user=null;known=''}
+
+  /* botón y ventana de cuenta */
+  function setStat(s){stat=s;paint()}
+  addEventListener('online',()=>setStat(stat==='off'?'sync':stat));addEventListener('offline',()=>setStat('off'));
+  const sTxt=()=>!navigator.onLine||stat==='off'?'Sin conexión: se subirá al volver':stat==='sync'?'Guardando en la nube…':stat==='err'?errTxt:'Guardado en la nube';
+  function paint(){
+    const b=$('#acct');b.hidden=false;
+    b.textContent=user?(stat==='err'?'Nube: error':stat==='ok'&&navigator.onLine?'Nube ✓':'Nube…'):'Guardar en la nube';
+    if($('#dlg').open&&$('#dlg').dataset.k==='a')$('#dlgBody').innerHTML=body();
+  }
+  function body(m){
+    const h='<div class="dh"><strong>Nube</strong><button class="btn" data-close="1">Cerrar</button></div><div class="db">';
+    if(user)return h+'<p style="margin:0">Sesión iniciada como <strong>'+escH(user.email||user.displayName||'')+'</strong>.</p><p class="mut" style="margin:0">'+escH(sTxt())+'. Es la misma cuenta de Focus Trade: entra con ella en el celular y verás tus hipótesis y capturas.</p><div><button class="btn" data-a="out">Cerrar sesión</button></div></div>';
+    return h+'<p class="mut" style="margin:0">Entra con tu cuenta de Focus Trade para guardar tus hipótesis y capturas en la nube y verlas en el celular.</p>'+
+      '<button class="btn pri" data-a="g">Entrar con Google</button>'+
+      '<div><label for="am">Correo</label><input class="in" id="am" type="email" autocomplete="email"></div>'+
+      '<div><label for="ap">Contraseña</label><input class="in" id="ap" type="password" autocomplete="current-password"></div>'+
+      '<div class="seg"><button class="btn" data-a="in">Entrar</button><button class="btn" data-a="new">Crear cuenta</button></div><p class="msg" id="aerr">'+escH(m||'')+'</p></div>';
+  }
+  $('#acct').addEventListener('click',()=>{$('#dlgBody').innerHTML=body();$('#dlg').dataset.k='a';if(!$('#dlg').open)$('#dlg').showModal()});
+  const MSG={'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No hay una cuenta con ese correo.','auth/invalid-email':'Ese correo no es válido.','auth/missing-password':'Escribe tu contraseña.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/email-already-in-use':'Ya existe una cuenta con ese correo. Toca Entrar.','auth/network-request-failed':'Sin conexión a internet.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/unauthorized-domain':'Este sitio todavía no está autorizado en Firebase.','auth/popup-blocked':'El navegador bloqueó la ventana. Usa tu correo.'};
+  const err=e=>{if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;const p=$('#aerr');if(p)p.textContent=MSG[e&&e.code]||'No se pudo completar. Inténtalo de nuevo.'};
+  $('#dlgBody').addEventListener('click',ev=>{
+    const a=ev.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+    if(k==='g')A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(err);
+    if(k==='in')A.signInWithEmailAndPassword(auth,$('#am').value.trim(),$('#ap').value).catch(err);
+    if(k==='new')A.createUserWithEmailAndPassword(auth,$('#am').value.trim(),$('#ap').value).catch(err);
+    if(k==='out')A.signOut(auth);
+  });
+  A.onAuthStateChanged(auth,u=>{if(u)attach(u).catch(fail);else detach();paint()});
+  paint();
+}
+</script>
+</body>
+</html>
