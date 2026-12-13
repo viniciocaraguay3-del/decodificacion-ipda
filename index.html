@@ -780,7 +780,7 @@ $('#dlg').addEventListener('click',ev=>{if(ev.target===$('#dlg'))$('#dlg').close
 const fromHash=()=>{const h=location.hash.slice(1);if(['hipotesis','conceptos','metodos','dudas','rompecabezas','plan','naturaleza','mapa'].includes(h))view=h;render()};
 window.addEventListener('hashchange',fromHash);
 fromHash();
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){let had=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{}))}
 }
 </script>
 <script type="module">

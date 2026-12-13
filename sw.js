@@ -1,5 +1,5 @@
 // Guarda la app en el celular para que abra sin señal.
-const CACHE = 'ipda-v4';
+const CACHE = 'ipda-v5';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,7 +20,7 @@ const OK = h => h === location.host || h === 'fonts.googleapis.com' || h === 'fo
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !OK(new URL(e.request.url).host)) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, new URL(e.request.url).host === location.host ? { cache: 'no-cache' } : undefined)
       .then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
