@@ -157,6 +157,7 @@ textarea.in{min-height:70px;resize:vertical}
   <button class="tab" data-tab="hipotesis">Hipótesis</button>
   <button class="tab" data-tab="conceptos">Conceptos</button>
   <button class="tab" data-tab="metodos">Métodos</button>
+  <button class="tab" data-tab="reglas">Reglas</button>
   <button class="tab" data-tab="dudas">Dudas</button>
   <button class="tab" data-tab="naturaleza">Naturaleza</button>
   <button class="tab" data-tab="rompecabezas">Rompecabezas</button>
@@ -301,6 +302,7 @@ const fixP=()=>{const e=S.concepts.find(c=>c.id==='espejo');if(e&&e.name==='Ley 
   const v=S.concepts.find(c=>c.id==='velas');if(v&&v.def===VELAS_OLD)v.def=VELAS_DEF;
   const h=S.hyps.find(x=>x.title===HFR_OLD);if(h){h.title='Las rupturas que pasan el Filtro de ruptura continúan más que las que no lo pasan';if(!h.concepts.includes('filtro'))h.concepts.push('filtro');if(!h.metodo.cond)h.metodo.cond='Una vela rompe un alto o bajo de estructura y pasa el filtro: el cuerpo cierra más allá del nivel, deja un imbalance sin cubrir y va a favor del marco de la vela mayor.';if(!h.metodo.exito)h.metodo.exito='Cumple: el precio llega al siguiente nivel de estructura antes de volver a cruzar el nivel roto.';if(h.notas==='Falta definir cuáles características.')h.notas='Características definidas en el Filtro de ruptura (sección Métodos). El criterio de éxito es una propuesta: ajústalo si quieres. Para comparar, anota aparte también rupturas que NO pasan el filtro.'}
   setTimeout(()=>{ensureCols();saveLocal()})}
+ if(!S.reglas)S.reglas=seedReglas();
  if(!S.principios)S.principios=seedPrin().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p));S.hyps.forEach(h=>{if(h.estado==='confirmada'&&h.confN==null)h.confN=h.casos.length});if(!S.pasos)S.pasos=seedPasos().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p))};
 fixP();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -322,7 +324,7 @@ const cName=id=>cById(id)?.name||'';
 /* ---------- colores: uno distinto para cada cosa (ángulo áureo, sin límite) ---------- */
 function hx(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
 function nextCol(){const i=S.ci=(S.ci||0)+1;return hx(Math.round(i*137.508)%360,[72,85,62][i%3],[48,40,56][Math.floor(i/3)%3])}
-function ensureCols(){let ch=false;[...S.concepts,...S.hyps,...S.dudas,...(S.pasos||[]),...(S.principios||[])].forEach(x=>{if(!x.col){x.col=nextCol();ch=true}});if(ch)saveLocal()}
+function ensureCols(){let ch=false;[...S.concepts,...S.hyps,...S.dudas,...(S.pasos||[]),...(S.principios||[]),...(S.reglas||[])].forEach(x=>{if(!x.col){x.col=nextCol();ch=true}});if(ch)saveLocal()}
 const cCol=id=>cById(id)?.col||'var(--line)';
 const tag=id=>'<span class="lk cc" style="--c:'+cCol(id)+'">'+esc(cName(id))+'</span>';
 const linked=id=>{const c=cById(id);const set=new Set(c?c.links:[]);S.concepts.forEach(o=>{if(o.links.includes(id))set.add(o.id)});set.delete(id);return [...set].filter(cById)};
@@ -440,6 +442,46 @@ function renderPlan(){
  if(D.length)o+='<h2 class="sec">Lo que ya sabes que no funciona ('+D.length+')</h2><div class="pasos">'+D.map(h=>'<button class="card" style="--c:'+h.col+'" data-open="'+h.id+'"><h3 style="font-size:16px">'+esc(h.title)+'</h3>'+(h.notas?'<div class="mut">'+esc(h.notas)+'</div>':'')+'</button>').join('')+'</div>';
  return o;
 }
+/* ---------- reglas para no engañarte ---------- */
+const RG=[['antes','Antes de mirar el gráfico'],['idea','Al escribir una idea'],['medir','Al medir']];
+function seedReglas(){const R=(g,title,why)=>({id:uid(),g,title,why});return [
+ R('antes','Elige las temporalidades antes de mirar el gráfico','Si las eliges mirando, siempre encontrarás una que confirme lo que quieres ver.'),
+ R('antes','Máximo 3 temporalidades, cada una con un papel','Zona (contexto), vela (gatillo) y detalle (confirmación). Una cuarta repite un papel: te da más formas de "encontrar" la confirmación y menos casos que cumplan todo.'),
+ R('antes','Usa tus parejas sincronizadas','M1-M15, M15-H2, H2-Diario. Para una zona en Diario: vela en H2 y detalle en M15. No improvises H1-M10 un día y H1-M5 otro.'),
+ R('antes','Solo velas cerradas','Una vela abierta cambia cada minuto y te deja ver lo que quieres.'),
+ R('antes','Escribe el sesgo y la invalidación antes de bajar de temporalidad','Si los escribes después, ya estás justificando.'),
+ R('idea','Separa cada idea en tres partes','Lo que es verdad por definición, lo que es metáfora y lo que se puede probar. Solo lo último sirve para decidir.'),
+ R('idea','Ponle números a las palabras vagas','"Fuerza", "limpio", "intención", "rechazo": si no tienen un número o un sí/no, cada día las leerás distinto.'),
+ R('idea','Si tienes que interpretar, no hay señal','Una señal real se responde con sí o no.'),
+ R('idea','La regla vale igual en los dos sentidos','Si solo la ves cuando te conviene, no es una regla.'),
+ R('idea','Lo que pasa después no es parte de la definición','Es el resultado que se mide. "La consecuencia dice si fue válida" es mirar hacia atrás.'),
+ R('idea','Lógica no es evidencia','La lógica dice qué podría pasar; los casos dicen cuántas veces pasa. "Inyección de capital" es una explicación, no algo que veas en el gráfico.'),
+ R('medir','Mide la pregunta correcta','No sirve "antes de cada movimiento aparece la señal". Sirve "cuando aparece la señal, ¿cuántas veces se mueve el precio?".'),
+ R('medir','Un filtro tiene que descartar casos','Compara con filtro y sin filtro. Si dan parecido, el filtro no aporta: quédate con lo simple.'),
+ R('medir','Cuenta también lo que no funciona','Anota los casos que fallan y los que no llegaron a probarse. Los que no recuerdas son los que más enseñan.'),
+ R('medir','Prueba pocas opciones','Si dudas entre parejas o tamaños, prueba 2 o 3, no 10. Con muchas, alguna gana por suerte. Confirma la ganadora con casos nuevos.'),
+ R('medir','Nada es verdad antes de 30 casos','Con la misma regla, sin cambiarla a mitad de camino.')
+]}
+let curR=null;
+function renderReglas(){
+ const num={};let k=0;RG.forEach(([g])=>S.reglas.filter(r=>r.g===g).forEach(r=>num[r.id]=++k));
+ let o='<div class="bar-row"><span class="mut" style="flex:1 1 300px;max-width:75ch">Reglas para no engañarte. Repásalas antes de analizar y cada vez que dudes. Van en orden, de arriba abajo.</span><button class="btn pri" data-newr="1">Nueva regla</button></div>';
+ let any=false;
+ RG.forEach(([g,l])=>{const G=S.reglas.filter(r=>r.g===g),L=G.filter(r=>match(r.title+' '+r.why));if(!L.length)return;any=true;
+  o+='<h2 class="sec">'+l+'</h2><div class="pasos">'+L.map(r=>{const i=G.indexOf(r);
+   return '<div class="card paso" style="--c:'+r.col+'"><span class="pn">'+num[r.id]+'</span><button class="pbody" data-or="'+r.id+'"><h3>'+esc(r.title)+'</h3>'+(r.why?'<div class="mut pre">'+esc(r.why)+'</div>':'')+'</button>'+
+   '<div class="parr"><button class="x" data-rup="'+r.id+'" aria-label="Subir regla"'+(i?'':' disabled')+'>↑</button><button class="x" data-rdn="'+r.id+'" aria-label="Bajar regla"'+(i<G.length-1?'':' disabled')+'>↓</button></div></div>'}).join('')+'</div>'});
+ if(!any)o+='<div class="empty">Todavía no hay reglas.</div>';
+ return o;
+}
+function regBody(r){
+ return '<div class="dh"><div><strong>Editar regla</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-delr="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
+ '<div><label for="rt">La regla</label><input class="in" id="rt" data-rf="title" value="'+esc(r.title)+'"></div>'+
+ '<div><label for="rw">Por qué o ejemplo</label><textarea class="in" id="rw" data-rf="why" style="min-height:110px">'+esc(r.why)+'</textarea></div>'+
+ '<div><label for="rg">Cuándo aplica</label><select class="in" id="rg" data-rf="g">'+RG.map(([k,l])=>'<option value="'+k+'"'+(r.g===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+ colRow('rf',r.col)+'</div>';
+}
+function openReg(id){const r=S.reglas.find(x=>x.id===id);if(!r)return;curR=r;$('#dlgBody').innerHTML=regBody(r);$('#dlg').dataset.k='r';if(!$('#dlg').open)$('#dlg').showModal()}
 function renderNat(){
  const L=S.principios.filter(p=>match(p.title+' '+p.detail+' '+p.concepts.map(cName).join(' ')));
  let o='<div class="bar-row"><span class="mut" style="flex:1 1 300px;max-width:75ch">Cómo se comporta el mercado siempre, en cualquier temporalidad. Lo básico que se olvida operando y la base de tu forma de explicar el mercado.</span><button class="btn pri" data-newn="1">Nuevo principio</button></div>';
@@ -597,7 +639,7 @@ function render(){
  document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===view)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
  ensureCols();renderTop();
  if(view==='mapa'){$('#main').innerHTML=renderMap();initMap();return}
- $('#main').innerHTML=view==='naturaleza'?renderNat():view==='plan'?renderPlan():view==='rompecabezas'?renderPuzzle():view==='conceptos'?renderConcepts():view==='metodos'?renderMetodos():view==='dudas'?renderDudas():renderHyps();
+ $('#main').innerHTML=view==='naturaleza'?renderNat():view==='plan'?renderPlan():view==='rompecabezas'?renderPuzzle():view==='conceptos'?renderConcepts():view==='metodos'?renderMetodos():view==='reglas'?renderReglas():view==='dudas'?renderDudas():renderHyps();
 }
 
 /* ---------- detalle de hipótesis ---------- */
@@ -718,6 +760,10 @@ document.addEventListener('click',ev=>{
  if(d.mclose){mapSetFocus(null);return}
  if(d.mopen){mapOpen(d.mopen);return}
  if(d.on){openNat(d.on);return}
+ if(d.or){openReg(d.or);return}
+ if(d.newr){const r={id:uid(),g:'antes',title:'Nueva regla',why:''};S.reglas.push(r);save();render();openReg(r.id);setTimeout(()=>{const t=$('#rt');if(t)t.select()},30);return}
+ if(d.delr){snap('Regla eliminada');S.reglas=S.reglas.filter(r=>r!==curR);save();$('#dlg').close();render();return}
+ if(d.rup||d.rdn){const id=d.rup||d.rdn,r=S.reglas.find(x=>x.id===id);if(!r)return;const G=S.reglas.filter(x=>x.g===r.g),gi=G.indexOf(r),o=G[d.rup?gi-1:gi+1];if(!o)return;const a=S.reglas.indexOf(r),b=S.reglas.indexOf(o);[S.reglas[a],S.reglas[b]]=[S.reglas[b],S.reglas[a]];save();render();return}
  if(d.newn){const p={id:uid(),title:'Nuevo principio',detail:'',estado:'observado',concepts:[],imgs:[]};S.principios.push(p);save();render();openNat(p.id);setTimeout(()=>{const t=$('#nt');if(t)t.select()},30);return}
  if(d.nest){curN.estado=d.nest;save();render();refreshOpen();return}
  if(d.ncon){const i=curN.concepts.indexOf(d.ncon);i<0?curN.concepts.push(d.ncon):curN.concepts.splice(i,1);save();render();refreshOpen();return}
@@ -729,7 +775,7 @@ document.addEventListener('click',ev=>{
  if(d.pcon){const i=curP.concepts.indexOf(d.pcon);i<0?curP.concepts.push(d.pcon):curP.concepts.splice(i,1);save();render();refreshOpen();return}
  if(d.delp){snap('Paso eliminado');S.pasos=S.pasos.filter(p=>p!==curP);save();$('#dlg').close();render();return}
  if(d.newhp){newHyp(curP.concepts.slice());return}
- if(d.newcol){const o=d.newcol==='hf'?curH:d.newcol==='pf'?curP:d.newcol==='nf'?curN:curC;o.col=nextCol();save();render();refreshOpen();return}
+ if(d.newcol){const o=d.newcol==='hf'?curH:d.newcol==='pf'?curP:d.newcol==='nf'?curN:d.newcol==='rf'?curR:curC;o.col=nextCol();save();render();refreshOpen();return}
  if(d.est){setEst(d.est);return}
  if(d.r){curRes=d.r;b.parentNode.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
  if(d.addc){const act=$('#ca').value.trim()||'XAUUSD',tf=$('#ct').value,c={id:uid(),fecha:$('#cf').value,act,tf,res:curRes,nota:$('#cn').value.trim(),src:''};S.pref={act,tf};
@@ -760,6 +806,7 @@ document.addEventListener('input',ev=>{
  if(t.dataset.cf){curC[t.dataset.cf]=t.value;save();render();return}
  if(t.dataset.pf){curP[t.dataset.pf]=t.value;save();render();return}
  if(t.dataset.nf){curN[t.dataset.nf]=t.value;save();render();return}
+ if(t.dataset.rf&&curR){curR[t.dataset.rf]=t.value;save();render();if(t.dataset.rf==='g'){const sc=$('#dlg').scrollTop;$('#dlgBody').innerHTML=regBody(curR);$('#dlg').scrollTop=sc}return}
  if(t.dataset.dq){S.dudas.find(y=>y.id===t.dataset.dq).q=t.value;save();return}
  if(t.dataset.resp){S.dudas.find(y=>y.id===t.dataset.resp).resp=t.value;save();return}
  if(t.id==='q'){render();return}
@@ -790,7 +837,7 @@ $('#vclose').onclick=()=>$('#view').close();
 $('#view').addEventListener('click',ev=>{if(ev.target===$('#view'))$('#view').close()});
 document.addEventListener('submit',ev=>{if(ev.target.id!=='fd')return;ev.preventDefault();const v=$('#nd').value.trim();if(!v)return;S.dudas.unshift({id:uid(),q:v,estado:'abierta',resp:'',concepts:[]});save();render();$('#nd').focus()});
 $('#dlg').addEventListener('click',ev=>{if(ev.target===$('#dlg'))$('#dlg').close()});
-const fromHash=()=>{const h=location.hash.slice(1);if(['hipotesis','conceptos','metodos','dudas','rompecabezas','plan','naturaleza','mapa'].includes(h))view=h;render()};
+const fromHash=()=>{const h=location.hash.slice(1);if(['hipotesis','conceptos','metodos','reglas','dudas','rompecabezas','plan','naturaleza','mapa'].includes(h))view=h;render()};
 window.addEventListener('hashchange',fromHash);
 fromHash();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude){let had=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{}))}
