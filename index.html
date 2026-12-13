@@ -154,6 +154,7 @@ textarea.in{min-height:70px;resize:vertical}
   <div class="tabs">
   <button class="tab" data-tab="hipotesis">Hipótesis</button>
   <button class="tab" data-tab="conceptos">Conceptos</button>
+  <button class="tab" data-tab="metodos">Métodos</button>
   <button class="tab" data-tab="dudas">Dudas</button>
   <button class="tab" data-tab="naturaleza">Naturaleza</button>
   <button class="tab" data-tab="rompecabezas">Rompecabezas</button>
@@ -177,6 +178,8 @@ const KEY='ipda.v1', MIN=30;
 const TFS=['M1','M2','M3','M5','M10','M15','M30','H1','H2','H4','D','S'];
 const EST=[['idea','Idea'],['probando','Probando'],['confirmada','Confirmada'],['descartada','Descartada']];
 const TIPOS=[['propio','Conceptos propios (Nexus Trading)'],['aprendido','Aprendidos y mejorados'],['base','Principios base (SMC)']];
+const TIPOS_ALL=[...TIPOS,['metodo','Método de lectura']];
+const MP_DEF='Método de lectura entre temporalidades. La última vela cerrada de la temporalidad mayor define un marco (máximo, mínimo y 50%) y un sesgo provisional según dónde cerró respecto al 50%. La estructura de la temporalidad menor solo comprueba si el precio acepta el marco (se mantiene del lado del sesgo y hace BOS a favor) o lo rechaza (cruza el 50% y hace BOS en contra).\n\nHipótesis a medir: cuando el marco se acepta, el precio sigue a favor del sesgo más veces de las que va en contra.\n\nPara no engañarte: solo velas cerradas; escribe el sesgo y la invalidación antes de bajar de temporalidad; la regla vale igual en ambos sentidos; si tienes que interpretar, no hay señal.\n\nAntes se llamaba Ley de espejo temporal.';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -213,7 +216,7 @@ function seed(){
   C('react','Puntos de reacción del OB','base','Un OB solo tiene dos zonas de reacción: el open y el 50%. Sirve para ubicar el SL: que cubra el 50% del OB de la temporalidad sincronizada mayor.',['ob','fibo']),
   C('imb','Imbalances','base','Huecos que el precio tiende a llenar: velas no mitigadas. Filtran los OB más válidos y muchas veces coinciden con el 50% del OB.',['ob','fibo']),
   C('fibo','50% del Fibonacci','base','El 50% del impulso es el punto de equilibrio entre compradores y vendedores. Arriba es zona cara (ventas), abajo zona barata (compras). Solo sirve si mides bien el impulso completo.',['estr','frac','sv']),
-  C('espejo','Ley de espejo temporal','propio','La vela representa la temporalidad mayor y la estructura la menor. La vela es el alma, la estructura el cuerpo: leer la vela revela la intención del precio.',['frac','temp','velas']),
+  C('espejo','Marco y prueba','metodo',MP_DEF,['frac','temp','velas']),
   C('temp','Temporalidades principales, sincronizadas y auxiliares','propio','Principales: M1, M15, H2, Diario. Sincronizadas: M1-M15, M15-H2, H2-Diario. Auxiliares: si no hay estructura clara, pasa a M3, M5 o M30, H1 o H4, o Semanal para encontrar un impulso limpio.',['espejo','bin']),
   C('bin','Patrones de binomios','propio','El precio trabaja en múltiplos de 2. Cuenta las velas del impulso en la temporalidad menor y salta a la mayor equivalente: 4 velas de M15 llevan a H1; 8 velas, a H2.',['temp']),
   C('velas','Lectura de velas japonesas','propio','Una vela puede romper estructura sin intención real. Leer su forma, el contexto (OB, 50%), el imbalance que deja y la consecuencia dice si la ruptura es válida.',['espejo','romp']),
@@ -240,7 +243,7 @@ function seed(){
   H('La entrada SV dentro del TN (en temporalidad menor) llega a TP',['sv','tn'],'probando','Entrada de sincronización vectorial en M1 a M5 dentro de un TN.','Cumple: llega a take profit. No cumple: stop loss o no reacciona.',sv,'Misma muestra que el TN: el TN ganó 6 de 11 y la entrada SV 3 de 9. 3 casos "en visto" y 1 "no trade" no se contaron.'),
   H('Tras un impulso eficiente, el precio reacciona desde el impulso mayor',['se'],'probando','Impulso eficiente con un impulso mayor y uno menor dentro.','Cumple: reacciona desde el impulso mayor. No cumple: reacciona desde el menor.',efi,'De tu base "Eficiencia".'),
   H('El precio respeta la zona de una vela envolvente de M1',['velas'],'probando','Vela envolvente en M1.','Cumple: el precio respeta la zona de la envolvente.',env,'De tu página "Vela envolvente m1".'),
-  H('Antes del movimiento real, el precio trabaja en el 50% de una vela de H1 y luego reacciona dejando IMB',['espejo','fibo','imb'],'idea','','',[],'De tu hipótesis en Ley de espejo temporal.'),
+  H('Antes del movimiento real, el precio trabaja en el 50% de una vela de H1 y luego reacciona dejando IMB',['espejo','fibo','imb'],'idea','','',[],'De tu hipótesis en Marco y prueba (antes Ley de espejo temporal).'),
   H('El precio no respeta los impulsos de M1 que ya fueron eficientes',['se','estr'],'idea','','',[],'De tu página Dudas.'),
   H('Contar velas en múltiplos de 2 lleva a la temporalidad mayor correcta (4 velas de M15 llevan a H1)',['bin','temp'],'idea','','',[]),
   H('Una ruptura de estructura solo es válida si la vela tiene ciertas características',['velas','romp'],'idea','','',[],'Falta definir cuáles características.')
@@ -287,7 +290,7 @@ let S, view='hipotesis', filt='todas', undoSnap=null, tmr;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.hyps)S=seed();
 S.pref=S.pref||{act:'XAUUSD',tf:'M15'};
-const fixP=()=>{if(!S.principios)S.principios=seedPrin().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p));S.hyps.forEach(h=>{if(h.estado==='confirmada'&&h.confN==null)h.confN=h.casos.length});if(!S.pasos)S.pasos=seedPasos().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p))};
+const fixP=()=>{const e=S.concepts.find(c=>c.id==='espejo');if(e&&e.name==='Ley de espejo temporal'){e.name='Marco y prueba';e.tipo='metodo';e.def=MP_DEF;S.hyps.forEach(h=>{if(h.notas==='De tu hipótesis en Ley de espejo temporal.')h.notas='De tu hipótesis en Marco y prueba (antes Ley de espejo temporal).'});setTimeout(()=>saveLocal())}if(!S.principios)S.principios=seedPrin().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p));S.hyps.forEach(h=>{if(h.estado==='confirmada'&&h.confN==null)h.confN=h.casos.length});if(!S.pasos)S.pasos=seedPasos().map(p=>(p.concepts=p.concepts.filter(id=>S.concepts.some(c=>c.id===id)),p))};
 fixP();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const save=()=>{ensureCols();S.t=Date.now();saveLocal();if(IP.cloud.push)IP.cloud.push()};
@@ -352,6 +355,13 @@ function renderHyps(){
   const w=!h.estudio&&h.estado!=='idea'&&s.n<MIN?'<span class="warn">Muestra pequeña</span>':'';
   return '<button class="card" style="--c:'+h.col+'" data-open="'+h.id+'">'+stTag(h.estado)+'<h3>'+esc(h.title)+'</h3>'+(h.estudio?'<div class="res"><i class="r-si" style="width:100%"></i></div>':resBar(s))+'<div class="mut">'+nums+'</div>'+imgCount(h)+w+'<div class="links">'+h.concepts.filter(cById).map(tag).join('')+'</div><span class="edit">Editar o eliminar</span></button>'}).join('')+'</div>';
  return o;
+}
+function renderMetodos(){
+ let o='<div class="bar-row"><span class="mut">Un método de lectura te dice cómo mirar el gráfico: qué marcar, en qué orden y cuándo tu idea muere. No es una verdad del mercado: lleva una hipótesis que se mide.</span><button class="btn pri" data-newc="m" style="margin-left:auto">Nuevo método</button></div>';
+ const list=S.concepts.filter(c=>c.tipo==='metodo'&&match(c.name+' '+c.def));
+ if(!list.length)return o+'<p class="mut">Todavía no hay métodos de lectura.</p>';
+ return o+'<div class="grid">'+list.map(c=>{const nh=S.hyps.filter(h=>h.concepts.includes(c.id)).length;
+  return '<button class="card" style="--c:'+c.col+'" data-oc="'+c.id+'"><h3 class="cname"><i></i>'+esc(c.name)+'</h3><div class="mut" style="white-space:pre-line">'+esc(c.def)+'</div>'+imgCount(c)+'<div class="links">'+linked(c.id).map(tag).join('')+'</div><div class="mut">'+(nh?nh+' hipótesis':'Ninguna hipótesis lo prueba todavía')+'</div><span class="edit">Editar o eliminar</span></button>'}).join('')+'</div>';
 }
 function renderConcepts(){
  let o='<div class="bar-row"><span class="mut">Toca un concepto para ver con qué se conecta y qué hipótesis lo prueban.</span><button class="btn pri" data-newc="1" style="margin-left:auto">Nuevo concepto</button></div>';
@@ -576,7 +586,7 @@ function render(){
  document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===view)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
  ensureCols();renderTop();
  if(view==='mapa'){$('#main').innerHTML=renderMap();initMap();return}
- $('#main').innerHTML=view==='naturaleza'?renderNat():view==='plan'?renderPlan():view==='rompecabezas'?renderPuzzle():view==='conceptos'?renderConcepts():view==='dudas'?renderDudas():renderHyps();
+ $('#main').innerHTML=view==='naturaleza'?renderNat():view==='plan'?renderPlan():view==='rompecabezas'?renderPuzzle():view==='conceptos'?renderConcepts():view==='metodos'?renderMetodos():view==='dudas'?renderDudas():renderHyps();
 }
 
 /* ---------- detalle de hipótesis ---------- */
@@ -642,9 +652,9 @@ const colRow=(k,c)=>'<div><label for="col'+k+'">Color</label><div class="colrow"
 let curC=null;
 function conBody(c){
  const hs=S.hyps.filter(h=>h.concepts.includes(c.id));
- return '<div class="dh"><div><strong>Editar concepto</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-delcon="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
+ return '<div class="dh"><div><strong>'+(c.tipo==='metodo'?'Editar método de lectura':'Editar concepto')+'</strong><div class="mut">Los cambios se guardan solos</div></div><div class="seg"><button class="btn danger" data-delcon="1">Eliminar</button><button class="btn" data-close="1">Cerrar</button></div></div><div class="db">'+
  '<div><label for="cname">Nombre</label><input class="in" id="cname" data-cf="name" value="'+esc(c.name)+'"></div>'+
- '<div><label for="ctipo">Tipo</label><select class="in" id="ctipo" data-cf="tipo">'+TIPOS.map(([k,l])=>'<option value="'+k+'"'+(c.tipo===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+ '<div><label for="ctipo">Tipo</label><select class="in" id="ctipo" data-cf="tipo">'+TIPOS_ALL.map(([k,l])=>'<option value="'+k+'"'+(c.tipo===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
  '<div><label for="cdef">Qué es</label><textarea class="in" id="cdef" data-cf="def" style="min-height:110px">'+esc(c.def)+'</textarea></div>'+
  galHtml(c)+
  colRow('cf',c.col)+
@@ -687,7 +697,7 @@ document.addEventListener('click',ev=>{
  if(d.oc){openCon(d.oc);return}
  if(d.new){newHyp();return}
  if(d.newfor){newHyp([d.newfor]);return}
- if(d.newc){const c={id:uid(),name:'Nuevo concepto',tipo:'propio',def:'',links:[]};S.concepts.push(c);save();render();openCon(c.id);return}
+ if(d.newc){const m=d.newc==='m',c={id:uid(),name:m?'Nuevo método':'Nuevo concepto',tipo:m?'metodo':'propio',def:'',links:[]};S.concepts.push(c);save();render();openCon(c.id);return}
  if(d.close){$('#dlg').close();return}
  if(d.mshow){mapShow[d.mshow]=mapShow[d.mshow]?0:1;if(!Object.values(mapShow).some(Boolean))mapShow[d.mshow]=1;render();return}
  if(d.mzoom){mapZoom(+d.mzoom);return}
@@ -767,7 +777,7 @@ $('#vclose').onclick=()=>$('#view').close();
 $('#view').addEventListener('click',ev=>{if(ev.target===$('#view'))$('#view').close()});
 document.addEventListener('submit',ev=>{if(ev.target.id!=='fd')return;ev.preventDefault();const v=$('#nd').value.trim();if(!v)return;S.dudas.unshift({id:uid(),q:v,estado:'abierta',resp:'',concepts:[]});save();render();$('#nd').focus()});
 $('#dlg').addEventListener('click',ev=>{if(ev.target===$('#dlg'))$('#dlg').close()});
-const fromHash=()=>{const h=location.hash.slice(1);if(['hipotesis','conceptos','dudas','rompecabezas','plan','naturaleza','mapa'].includes(h))view=h;render()};
+const fromHash=()=>{const h=location.hash.slice(1);if(['hipotesis','conceptos','metodos','dudas','rompecabezas','plan','naturaleza','mapa'].includes(h))view=h;render()};
 window.addEventListener('hashchange',fromHash);
 fromHash();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
