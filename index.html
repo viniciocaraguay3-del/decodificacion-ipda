@@ -93,7 +93,9 @@ textarea.in{min-height:70px;resize:vertical}
 .thb img{width:100%;height:100%;object-fit:cover;display:block}
 .addimg{font-size:13px;border:1px dashed var(--line);border-radius:6px;width:56px;height:40px;min-height:0}
 #view{width:min(1200px,calc(100% - 20px))}
-#view img{width:100%;max-height:calc(100vh - 110px);object-fit:contain;display:block}
+.vd{padding:10px 14px 14px}#vdesc{min-height:52px;resize:vertical}
+.gi{position:relative}.gc{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);color:#fff;font-size:11px;line-height:1.3;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#view img{width:100%;max-height:calc(100vh - 230px);object-fit:contain;display:block}
 .vw{position:relative;background:#000;min-height:200px}
 .vb{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.5);color:#fff;font-size:34px;line-height:1}
 .vp{left:8px}.vnx{right:8px}.vb[hidden]{display:none}
@@ -168,7 +170,7 @@ textarea.in{min-height:70px;resize:vertical}
 </nav>
 <main class="wrap" id="main"></main>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
-<dialog id="view"><div class="dh"><div><strong id="vt">Imagen</strong><div class="mut" id="vn"></div></div><div class="seg"><button class="btn danger" id="vdel" hidden>Eliminar</button><button class="btn" id="vclose">Cerrar</button></div></div><div class="vw"><img id="vimg" alt="Imagen guardada"><button class="vb vp" id="vprev" aria-label="Imagen anterior">‹</button><button class="vb vnx" id="vnext" aria-label="Imagen siguiente">›</button></div></dialog>
+<dialog id="view"><div class="dh"><div><strong id="vt">Imagen</strong><div class="mut" id="vn"></div></div><div class="seg"><button class="btn danger" id="vdel" hidden>Eliminar</button><button class="btn" id="vclose">Cerrar</button></div></div><div class="vw"><img id="vimg" alt="Imagen guardada"><button class="vb vp" id="vprev" aria-label="Imagen anterior">‹</button><button class="vb vnx" id="vnext" aria-label="Imagen siguiente">›</button></div><div class="vd"><label for="vdesc">Descripción (opcional)</label><textarea class="in" id="vdesc" placeholder="Qué muestra esta imagen, qué quieres recordar…"></textarea></div></dialog>
 <input type="file" id="fimg" accept="image/*" hidden>
 <div id="toast"><span id="tmsg"></span><button id="tundo">Deshacer</button></div>
 
@@ -637,7 +639,7 @@ let galOpen=false;
 const imgCount=o=>{const n=(o.imgs||[]).length;return n?'<div class="mut">'+n+(n>1?' imágenes':' imagen')+'</div>':''};
 function galHtml(o){const L=o.imgs||[];
  return '<details class="gal" id="gal"'+(galOpen?' open':'')+'><summary>Imágenes ('+L.length+')</summary><div class="gg">'+
- L.map((x,i)=>'<button class="gi" data-gi="'+i+'" aria-label="Ver imagen '+(i+1)+'"><img data-img="'+x.id+'" alt=""></button>').join('')+
+ L.map((x,i)=>{const ds=(S.imgD||{})[x.id]||'';return '<button class="gi" data-gi="'+i+'" aria-label="Ver imagen '+(i+1)+(ds?': '+esc(ds):'')+'"'+(ds?' title="'+esc(ds)+'"':'')+'><img data-img="'+x.id+'" alt="">'+(ds?'<span class="gc">'+esc(ds)+'</span>':'')+'</button>'}).join('')+
  '<label class="gadd" for="gfile">+ Agregar imágenes</label></div><input type="file" id="gfile" accept="image/*" multiple hidden><p class="mut" style="margin:8px 0 0">Elige varias a la vez o pégalas con Ctrl+V. Toca una para verla en grande y pasar de una en una.</p></details>'}
 const curOwner=()=>{const k=$('#dlg').dataset.k;return k==='h'?curH:k==='c'?curC:k==='p'?curP:k==='n'?curN:null};
 function refreshOpen(){if(!$('#dlg').open)return;const k=$('#dlg').dataset.k;if(k==='h')refreshHyp();
@@ -651,7 +653,7 @@ async function addGal(files){const o=curOwner();if(!o)return;let n=0;
 /* visor: una por una */
 let VL=[],VI=0,VT=null,VO=null;
 function showV(){const id=VL[VI];$('#vimg').removeAttribute('src');thumb(id).then(u=>{if(VL[VI]===id&&u)$('#vimg').src=u});
- $('#vt').textContent=VT?VT(id):'Imagen';$('#vn').textContent=VL.length>1?(VI+1)+' de '+VL.length:'';$('#vprev').hidden=$('#vnext').hidden=VL.length<2;$('#vdel').hidden=!VO}
+ $('#vt').textContent=VT?VT(id):'Imagen';$('#vn').textContent=VL.length>1?(VI+1)+' de '+VL.length:'';$('#vprev').hidden=$('#vnext').hidden=VL.length<2;$('#vdel').hidden=!VO;$('#vdesc').value=(S.imgD||{})[id]||''}
 function openV(list,i,title,owner){VL=list;VI=i;VT=title;VO=owner||null;showV();if(!$('#view').open)$('#view').showModal()}
 const stepV=d=>{if(VL.length<2)return;VI=(VI+d+VL.length)%VL.length;showV()};
 
@@ -778,8 +780,10 @@ document.addEventListener('paste',ev=>{
 });
 document.addEventListener('toggle',ev=>{if(ev.target.id==='gal')galOpen=ev.target.open},true);
 $('#vprev').onclick=()=>stepV(-1);$('#vnext').onclick=()=>stepV(1);
-$('#view').addEventListener('keydown',ev=>{if(ev.key==='ArrowLeft')stepV(-1);if(ev.key==='ArrowRight')stepV(1)});
-let sx=null;$('#view').addEventListener('touchstart',ev=>{sx=ev.touches[0].clientX},{passive:true});
+let vdT;$('#vdesc').addEventListener('input',()=>{const id=VL[VI];if(!id)return;S.imgD=S.imgD||{};const v=$('#vdesc').value;if(v.trim())S.imgD[id]=v;else delete S.imgD[id];clearTimeout(vdT);vdT=setTimeout(save,500)});
+$('#view').addEventListener('close',()=>{if(vdT){clearTimeout(vdT);vdT=null;save()}refreshOpen()});
+$('#view').addEventListener('keydown',ev=>{if(ev.target.id==='vdesc')return;if(ev.key==='ArrowLeft')stepV(-1);if(ev.key==='ArrowRight')stepV(1)});
+let sx=null;$('#view').addEventListener('touchstart',ev=>{sx=ev.target.id==='vdesc'?null:ev.touches[0].clientX},{passive:true});
 $('#view').addEventListener('touchend',ev=>{if(sx===null)return;const dx=ev.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)stepV(dx<0?1:-1)});
 $('#vdel').onclick=()=>{const o=VO;if(!o)return;snap('Imagen eliminada');o.imgs=o.imgs.filter(x=>x.id!==VL[VI]);save();render();refreshOpen();VL=o.imgs.map(x=>x.id);if(!VL.length){$('#view').close();return}VI=Math.min(VI,VL.length-1);showV()};
 $('#vclose').onclick=()=>$('#view').close();
